@@ -3,6 +3,7 @@ import { HashRouter, Routes, Route } from 'react-router-dom';
 import { SiteProvider } from './context/SiteContext';
 import { Navbar } from './components/Navbar';
 import { Footer, WhatsAppBubble } from './components/Footer';
+import { MobileBottomNav } from './components/MobileBottomNav';
 import { Toast } from './components/Toast';
 
 import { Home } from './pages/Home';
@@ -32,6 +33,7 @@ export function App() {
           </main>
           <Footer />
           <WhatsAppBubble />
+          <MobileBottomNav />
           <Toast />
         </div>
       </HashRouter>

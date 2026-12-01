@@ -82,11 +82,11 @@ export function Navbar() {
             target="_blank"
             rel="noopener noreferrer"
             style={{
-              background: 'var(--red)',
+              background: '#25D366',
               color: 'var(--white)',
-              padding: '10px 16px',
-              borderRadius: '4px',
-              boxShadow: 'var(--sh-red)',
+              padding: '10px 18px',
+              borderRadius: '24px',
+              boxShadow: '0 4px 12px rgba(37, 211, 102, 0.25)',
               display: 'flex',
               alignItems: 'center',
               gap: '6px',
@@ -106,9 +106,9 @@ export function Navbar() {
             style={{
               background: isAdminAuthenticated ? 'var(--red)' : 'var(--black)',
               color: 'var(--white)',
-              padding: '10px 14px',
-              borderRadius: '4px',
-              boxShadow: 'var(--sh-sm)',
+              padding: '10px 16px',
+              borderRadius: '24px',
+              boxShadow: '0 4px 12px rgba(17, 17, 17, 0.15)',
               fontFamily: 'var(--font-heading)',
               fontSize: '12px',
               letterSpacing: '0.5px'
@@ -126,7 +126,7 @@ export function Navbar() {
               color: 'var(--white)',
               width: '40px',
               height: '40px',
-              borderRadius: '4px',
+              borderRadius: '50%',
               display: 'none',
               alignItems: 'center',
               justifyContent: 'center',

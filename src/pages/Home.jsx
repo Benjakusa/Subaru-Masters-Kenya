@@ -152,7 +152,7 @@ export function Home() {
                       <Link to={`/parts?product=${product.id}`} style={{ flex: 1, background: 'var(--black)', color: 'var(--white)', textAlign: 'center', padding: '10px', borderRadius: '4px', fontFamily: 'var(--font-heading)', fontSize: '13px' }}>
                         DETAILS
                       </Link>
-                      <a href={waOrderUrl} target="_blank" rel="noopener noreferrer" style={{ background: 'var(--red)', color: 'var(--white)', padding: '10px 14px', borderRadius: '4px', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: 'var(--sh-red)' }} title="Order via WhatsApp">
+                       <a href={waOrderUrl} target="_blank" rel="noopener noreferrer" style={{ background: '#25D366', color: 'var(--white)', padding: '10px 14px', borderRadius: '4px', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 14px rgba(37, 211, 102, 0.4)' }} title="Order via WhatsApp">
                         <WhatsAppVectorIcon tint="var(--white)" size={16} />
                       </a>
                     </div>
@@ -196,8 +196,9 @@ export function Home() {
             Chat directly with our workshop desk on WhatsApp or call {site.phone} for honest advice and fast bay bookings.
           </p>
           <div style={{ display: 'flex', justifyContent: 'center', gap: '16px', flexWrap: 'wrap' }}>
-            <a href={buildWhatsAppUrl(site.whatsapp, site.greeting)} target="_blank" rel="noopener noreferrer" style={{ background: 'var(--white)', color: 'var(--black)', padding: '14px 28px', borderRadius: '4px', fontFamily: 'var(--font-heading)', fontSize: '15px', fontWeight: 600, boxShadow: 'var(--sh-md)' }}>
-              WHATSAPP US NOW
+            <a href={buildWhatsAppUrl(site.whatsapp, site.greeting)} target="_blank" rel="noopener noreferrer" style={{ background: '#25D366', color: 'var(--white)', padding: '14px 28px', borderRadius: '4px', fontFamily: 'var(--font-heading)', fontSize: '15px', fontWeight: 600, boxShadow: '0 4px 14px rgba(37, 211, 102, 0.4)', display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+              <WhatsAppVectorIcon tint="var(--white)" size={18} />
+              <span>WHATSAPP US NOW</span>
             </a>
             <Link to="/contact" style={{ background: 'var(--black)', color: 'var(--white)', padding: '14px 28px', borderRadius: '4px', fontFamily: 'var(--font-heading)', fontSize: '15px', fontWeight: 600, boxShadow: 'var(--sh-md)' }}>
               BOOK SERVICE SLOT

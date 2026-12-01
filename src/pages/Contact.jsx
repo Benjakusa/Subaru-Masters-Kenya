@@ -1,82 +1,83 @@
 import React, { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
 import { useSite } from '../context/SiteContext';
-import { SUBARU_MODELS } from '../data/seedData';
 import { normalizeKenyanPhone, buildBookingWhatsAppMessage, buildWhatsAppUrl } from '../utils/helpers';
 import { WhatsAppVectorIcon } from '../components/Navbar';
+import { SUBARU_MODELS } from '../data/seedData';
+import { FloatingInput } from '../components/FloatingInput';
 
 export function Contact() {
-  const { siteData, addBooking, bookings } = useSite();
+  const { siteData, showToast } = useSite();
   const site = siteData.site;
-  const [searchParams] = searchParams => useSearchParams();
-  const preselectedService = new URLSearchParams(window.location.search).get('service');
-
-  const services = siteData.services.filter(s => s.published).map(s => s.title);
 
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [model, setModel] = useState(SUBARU_MODELS[0]);
   const [customModel, setCustomModel] = useState('');
-  const [year, setYear] = useState('2016');
+  const [year, setYear] = useState('2022');
   const [plate, setPlate] = useState('');
-  const [service, setService] = useState(preselectedService || services[0] || 'General Periodic Servicing');
-  const [date, setDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [service, setService] = useState('Routine Maintenance & Diagnostics');
+  const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
   const [slot, setSlot] = useState('Morning (8:00 AM – 12:00 PM)');
   const [notes, setNotes] = useState('');
 
   const [errors, setErrors] = useState({});
   const [lastBookingMsg, setLastBookingMsg] = useState(null);
 
+  const services = [
+    'Routine Maintenance & Diagnostics',
+    'Engine & Transmission Specialists',
+    'Suspension, Brakes & Steering',
+    'Electrical & Bodywork',
+    'Spare Parts Inquiry',
+    'Ex-Japan Engine Swap Consultation'
+  ];
+
+  const validate = () => {
+    const errs = {};
+    if (!fullName.trim()) errs.fullName = "Full name is required";
+    const norm = normalizeKenyanPhone(phone);
+    if (!norm) errs.phone = "Valid Kenyan phone number required (e.g. 0743216316)";
+    setErrors(errs);
+    return Object.keys(errs).length === 0;
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
-    const errs = {};
-    if (!fullName.trim()) errs.fullName = 'Full name is required';
-    const normPhone = normalizeKenyanPhone(phone);
-    if (!normPhone) errs.phone = 'Valid Kenyan phone number required (e.g. 0743216316)';
-    const finalModel = model === 'Other' ? customModel.trim() : model;
-    if (model === 'Other' && !finalModel) errs.model = 'Please specify Subaru model';
-    if (!date) errs.date = 'Preferred date is required';
-
-    if (Object.keys(errs).length > 0) {
-      setErrors(errs);
+    if (!validate()) {
+      showToast("Please fix the highlighted form errors");
       return;
     }
 
-    const bookingData = {
-      fullName: fullName.trim(),
-      phone: `+${normPhone}`,
-      carModel: finalModel,
-      carYear: year,
-      plate: plate.trim().toUpperCase(),
-      service,
-      preferredDate: date,
-      timeSlot: slot,
-      notes: notes.trim()
-    };
-
-    addBooking(bookingData);
+    const normPhone = normalizeKenyanPhone(phone);
+    const finalModel = model === 'Other' ? (customModel || 'Custom Subaru') : model;
     const msg = buildBookingWhatsAppMessage(
-      fullName.trim(),
+      fullName,
       normPhone,
       finalModel,
       year,
-      plate.trim().toUpperCase(),
+      plate || 'Not provided',
       service,
       date,
       slot,
-      notes.trim()
+      notes || 'None'
     );
+
     setLastBookingMsg(msg);
+    showToast("Booking message generated successfully!");
+    const waUrl = buildWhatsAppUrl(site.whatsapp, msg);
+    window.open(waUrl, '_blank');
   };
 
   return (
-    <div>
-      {/* Banner */}
+    <div style={{ background: 'var(--black-05)', minHeight: '100vh', paddingBottom: '80px' }}>
+      {/* Header Banner */}
       <div style={{ background: 'var(--black)', color: 'var(--white)', padding: '60px 20px', textAlign: 'center' }}>
         <div style={{ maxWidth: '800px', margin: '0 auto' }}>
-          <span style={{ color: 'var(--red)', fontFamily: 'var(--font-heading)', fontSize: '14px', letterSpacing: '1px' }}>BOOK A BAY</span>
-          <h1 style={{ fontSize: '42px', marginTop: '10px', marginBottom: '16px' }}>Contact & Service Booking</h1>
-          <p style={{ color: 'var(--white-75)', fontSize: '16px' }}>Schedule your Subaru inspection or repair slot in under 60 seconds.</p>
+          <div style={{ color: 'var(--red)', fontFamily: 'var(--font-heading)', fontSize: '14px', letterSpacing: '1px', marginBottom: '8px' }}>FAST BAY BOOKINGS & WORKSHOP DESK</div>
+          <h1 style={{ fontSize: '42px', marginBottom: '16px' }}>Contact & Service Booking</h1>
+          <p style={{ fontSize: '16px', color: 'var(--white-75)' }}>
+            Book your service bay or spare parts consultation in under 60 seconds. Direct integration with our Academy Road, Lang'ata workshop desk.
+          </p>
         </div>
       </div>
 
@@ -84,140 +85,122 @@ export function Contact() {
         {/* Booking Form */}
         <div style={{ background: 'var(--white)', padding: '40px', borderRadius: '8px', boxShadow: 'var(--sh-lg)' }}>
           <h2 style={{ fontSize: '28px', marginBottom: '24px' }}>Service Appointment Form</h2>
-          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-            <div>
-              <label style={{ display: 'block', fontFamily: 'var(--font-heading)', fontSize: '13px', marginBottom: '6px' }}>FULL NAME *</label>
-              <input
-                type="text"
-                placeholder="e.g. James Mwangi"
-                value={fullName}
-                onChange={e => { setFullName(e.target.value); setErrors(prev => ({ ...prev, fullName: null })); }}
-                style={{ width: '100%', padding: '12px 16px', background: 'var(--black-05)', borderRadius: '4px', fontSize: '14px' }}
-              />
-              {errors.fullName && <span style={{ color: 'var(--red)', fontSize: '12px' }}>{errors.fullName}</span>}
-            </div>
+          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <FloatingInput
+              label="Full Name"
+              required
+              placeholder="e.g. James Mwangi"
+              value={fullName}
+              onChange={e => { setFullName(e.target.value); setErrors(prev => ({ ...prev, fullName: null })); }}
+            />
+            {errors.fullName && <span style={{ color: 'var(--red)', fontSize: '12px', marginTop: '-10px', marginBottom: '10px', display: 'block' }}>{errors.fullName}</span>}
 
-            <div>
-              <label style={{ display: 'block', fontFamily: 'var(--font-heading)', fontSize: '13px', marginBottom: '6px' }}>PHONE NUMBER (KENYAN) *</label>
-              <input
-                type="text"
-                placeholder="e.g. 0743216316"
-                value={phone}
-                onChange={e => { setPhone(e.target.value); setErrors(prev => ({ ...prev, phone: null })); }}
-                style={{ width: '100%', padding: '12px 16px', background: 'var(--black-05)', borderRadius: '4px', fontSize: '14px' }}
-              />
-              {errors.phone && <span style={{ color: 'var(--red)', fontSize: '12px' }}>{errors.phone}</span>}
-            </div>
+            <FloatingInput
+              label="Phone Number (Kenyan)"
+              required
+              placeholder="e.g. 0743216316"
+              value={phone}
+              onChange={e => { setPhone(e.target.value); setErrors(prev => ({ ...prev, phone: null })); }}
+            />
+            {errors.phone && <span style={{ color: 'var(--red)', fontSize: '12px', marginTop: '-10px', marginBottom: '10px', display: 'block' }}>{errors.phone}</span>}
 
             <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '14px' }}>
-              <div>
-                <label style={{ display: 'block', fontFamily: 'var(--font-heading)', fontSize: '13px', marginBottom: '6px' }}>SUBARU MODEL *</label>
-                <select
-                  value={model}
-                  onChange={e => setModel(e.target.value)}
-                  style={{ width: '100%', padding: '12px 16px', background: 'var(--black-05)', borderRadius: '4px', fontSize: '14px' }}
-                >
-                  {SUBARU_MODELS.map((m, i) => <option key={i} value={m}>{m}</option>)}
-                  <option value="Other">Other / Custom</option>
-                </select>
-              </div>
-              <div>
-                <label style={{ display: 'block', fontFamily: 'var(--font-heading)', fontSize: '13px', marginBottom: '6px' }}>YEAR *</label>
-                <select
-                  value={year}
-                  onChange={e => setYear(e.target.value)}
-                  style={{ width: '100%', padding: '12px 16px', background: 'var(--black-05)', borderRadius: '4px', fontSize: '14px' }}
-                >
-                  {Array.from({ length: 28 }).map((_, i) => {
-                    const yr = 2026 - i;
-                    return <option key={yr} value={yr}>{yr}</option>;
-                  })}
-                </select>
-              </div>
+              <FloatingInput
+                label="Subaru Model"
+                required
+                asSelect
+                value={model}
+                onChange={e => setModel(e.target.value)}
+              >
+                {SUBARU_MODELS.map((m, i) => <option key={i} value={m}>{m}</option>)}
+                <option value="Other">Other / Custom</option>
+              </FloatingInput>
+
+              <FloatingInput
+                label="Year"
+                required
+                asSelect
+                value={year}
+                onChange={e => setYear(e.target.value)}
+              >
+                {Array.from({ length: 28 }).map((_, i) => {
+                  const yr = 2026 - i;
+                  return <option key={yr} value={yr}>{yr}</option>;
+                })}
+              </FloatingInput>
             </div>
 
             {model === 'Other' && (
-              <div>
-                <label style={{ display: 'block', fontFamily: 'var(--font-heading)', fontSize: '13px', marginBottom: '6px' }}>SPECIFY MODEL *</label>
-                <input
-                  type="text"
-                  placeholder="e.g. Exiga / Leone"
-                  value={customModel}
-                  onChange={e => setCustomModel(e.target.value)}
-                  style={{ width: '100%', padding: '12px 16px', background: 'var(--black-05)', borderRadius: '4px', fontSize: '14px' }}
-                />
-              </div>
+              <FloatingInput
+                label="Specify Model"
+                required
+                placeholder="e.g. Exiga / Leone"
+                value={customModel}
+                onChange={e => setCustomModel(e.target.value)}
+              />
             )}
 
-            <div>
-              <label style={{ display: 'block', fontFamily: 'var(--font-heading)', fontSize: '13px', marginBottom: '6px' }}>NUMBER PLATE (OPTIONAL)</label>
-              <input
-                type="text"
-                placeholder="e.g. KBR 123A"
-                value={plate}
-                onChange={e => setPlate(e.target.value)}
-                style={{ width: '100%', padding: '12px 16px', background: 'var(--black-05)', borderRadius: '4px', fontSize: '14px' }}
-              />
-            </div>
+            <FloatingInput
+              label="Number Plate (Optional)"
+              placeholder="e.g. KBR 123A"
+              value={plate}
+              onChange={e => setPlate(e.target.value)}
+            />
 
-            <div>
-              <label style={{ display: 'block', fontFamily: 'var(--font-heading)', fontSize: '13px', marginBottom: '6px' }}>SERVICE REQUIRED *</label>
-              <select
-                value={service}
-                onChange={e => setService(e.target.value)}
-                style={{ width: '100%', padding: '12px 16px', background: 'var(--black-05)', borderRadius: '4px', fontSize: '14px' }}
-              >
-                {services.map((s, i) => <option key={i} value={s}>{s}</option>)}
-              </select>
-            </div>
+            <FloatingInput
+              label="Service Required"
+              required
+              asSelect
+              value={service}
+              onChange={e => setService(e.target.value)}
+            >
+              {services.map((s, i) => <option key={i} value={s}>{s}</option>)}
+            </FloatingInput>
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
-              <div>
-                <label style={{ display: 'block', fontFamily: 'var(--font-heading)', fontSize: '13px', marginBottom: '6px' }}>PREFERRED DATE *</label>
-                <input
-                  type="date"
-                  value={date}
-                  onChange={e => setDate(e.target.value)}
-                  style={{ width: '100%', padding: '12px 16px', background: 'var(--black-05)', borderRadius: '4px', fontSize: '14px' }}
-                />
-              </div>
-              <div>
-                <label style={{ display: 'block', fontFamily: 'var(--font-heading)', fontSize: '13px', marginBottom: '6px' }}>TIME SLOT *</label>
-                <select
-                  value={slot}
-                  onChange={e => setSlot(e.target.value)}
-                  style={{ width: '100%', padding: '12px 16px', background: 'var(--black-05)', borderRadius: '4px', fontSize: '14px' }}
-                >
-                  <option value="Morning (8:00 AM – 12:00 PM)">Morning (8:00 AM – 12:00 PM)</option>
-                  <option value="Afternoon (1:00 PM – 5:00 PM)">Afternoon (1:00 PM – 5:00 PM)</option>
-                </select>
-              </div>
+              <FloatingInput
+                label="Preferred Date"
+                required
+                type="date"
+                value={date}
+                onChange={e => setDate(e.target.value)}
+              />
+
+              <FloatingInput
+                label="Time Slot"
+                required
+                asSelect
+                value={slot}
+                onChange={e => setSlot(e.target.value)}
+              >
+                <option value="Morning (8:00 AM – 12:00 PM)">Morning (8:00 AM – 12:00 PM)</option>
+                <option value="Afternoon (1:00 PM – 5:00 PM)">Afternoon (1:00 PM – 5:00 PM)</option>
+              </FloatingInput>
             </div>
 
-            <div>
-              <label style={{ display: 'block', fontFamily: 'var(--font-heading)', fontSize: '13px', marginBottom: '6px' }}>SYMPTOMS / NOTES (OPTIONAL)</label>
-              <textarea
-                rows={3}
-                placeholder="Mention any warning lights, noises, or parts required..."
-                value={notes}
-                onChange={e => setNotes(e.target.value)}
-                style={{ width: '100%', padding: '12px 16px', background: 'var(--black-05)', borderRadius: '4px', fontSize: '14px', resize: 'vertical' }}
-              />
-            </div>
+            <FloatingInput
+              label="Symptoms / Notes (Optional)"
+              asTextarea
+              rows={3}
+              placeholder="Mention any warning lights, noises, or parts required..."
+              value={notes}
+              onChange={e => setNotes(e.target.value)}
+            />
 
             <button
               type="submit"
               style={{
                 background: 'var(--red)',
                 color: 'var(--white)',
-                padding: '14px',
-                borderRadius: '4px',
+                padding: '14px 24px',
+                borderRadius: '24px',
                 fontFamily: 'var(--font-heading)',
                 fontSize: '15px',
                 fontWeight: 600,
-                boxShadow: 'var(--sh-red)',
+                boxShadow: '0 4px 12px rgba(208, 2, 27, 0.25)',
                 cursor: 'pointer',
-                width: '100%'
+                width: '100%',
+                marginTop: '10px'
               }}
             >
               CONFIRM & OPEN WHATSAPP CHAT
@@ -225,7 +208,7 @@ export function Contact() {
           </form>
 
           {lastBookingMsg && (
-            <div style={{ marginTop: '30px', background: 'var(--black)', color: 'var(--white)', padding: '20px', borderRadius: '6px' }}>
+            <div style={{ marginTop: '30px', background: 'var(--black)', color: 'var(--white)', padding: '20px', borderRadius: '8px' }}>
               <h4 style={{ color: 'var(--red)', marginBottom: '10px' }}>Booking Ready</h4>
               <p style={{ fontSize: '13px', whiteSpace: 'pre-line', marginBottom: '14px', color: 'var(--white-90)' }}>{lastBookingMsg}</p>
               <a
@@ -236,13 +219,14 @@ export function Contact() {
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '8px',
-                  background: 'var(--red)',
+                  background: '#25D366',
                   color: 'var(--white)',
-                  padding: '10px 16px',
-                  borderRadius: '4px',
+                  padding: '12px 20px',
+                  borderRadius: '24px',
                   fontFamily: 'var(--font-heading)',
                   fontSize: '13px',
-                  fontWeight: 600
+                  fontWeight: 600,
+                  boxShadow: '0 4px 12px rgba(37, 211, 102, 0.25)'
                 }}
               >
                 <WhatsAppVectorIcon tint="var(--white)" size={16} />
@@ -268,13 +252,14 @@ export function Contact() {
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '8px',
-                background: 'var(--red)',
+                background: '#25D366',
                 color: 'var(--white)',
-                padding: '10px 16px',
-                borderRadius: '4px',
+                padding: '12px 20px',
+                borderRadius: '24px',
                 fontFamily: 'var(--font-heading)',
                 fontSize: '13px',
-                fontWeight: 600
+                fontWeight: 600,
+                boxShadow: '0 4px 12px rgba(37, 211, 102, 0.25)'
               }}
             >
               <WhatsAppVectorIcon tint="var(--white)" size={16} />
@@ -286,27 +271,43 @@ export function Contact() {
             <h3 style={{ fontSize: '20px', marginBottom: '16px' }}>Opening Hours</h3>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
               {site.hours.map((h, i) => (
-                <div key={i} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 12px', background: h.closed ? 'var(--black-05)' : 'var(--black-05)', borderRadius: '4px', fontSize: '14px' }}>
-                  <span style={{ fontWeight: 600 }}>{h.day}</span>
-                  <span style={{ color: h.closed ? 'var(--red)' : 'var(--black-70)' }}>{h.closed ? 'Closed' : `${h.open} – ${h.close}`}</span>
+                <div key={i} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '14px', borderBottom: '1px solid var(--black-05)', paddingBottom: '8px' }}>
+                  <span style={{ fontWeight: 500 }}>{h.day}</span>
+                  <span style={{ color: h.closed ? 'var(--red)' : 'var(--black-70)', fontWeight: h.closed ? 600 : 400 }}>
+                    {h.closed ? 'Closed' : `${h.open} – ${h.close}`}
+                  </span>
                 </div>
               ))}
             </div>
           </div>
 
-          {bookings.length > 0 && (
-            <div style={{ background: 'var(--white)', padding: '30px', borderRadius: '8px', boxShadow: 'var(--sh-md)' }}>
-              <h3 style={{ fontSize: '20px', marginBottom: '16px' }}>Your Saved Bookings ({bookings.length})</h3>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                {bookings.map(b => (
-                  <div key={b.id} style={{ background: 'var(--black-05)', padding: '12px', borderRadius: '4px', fontSize: '13px' }}>
-                    <div style={{ fontWeight: 600, color: 'var(--red)' }}>{b.service}</div>
-                    <div>{b.carModel} ({b.carYear}) • {b.preferredDate}</div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
+          <div style={{ background: 'var(--black)', color: 'var(--white)', padding: '30px', borderRadius: '8px', boxShadow: 'var(--sh-lg)' }}>
+            <h3 style={{ fontSize: '20px', color: 'var(--red)', marginBottom: '12px' }}>Emergency Recovery</h3>
+            <p style={{ fontSize: '14px', color: 'var(--white-75)', lineHeight: 1.6, marginBottom: '16px' }}>
+              Stuck on Lang'ata Road, Karen, or Southern Bypass with a broken axle or overheating engine? Contact our emergency response team immediately via WhatsApp or direct call.
+            </p>
+            <a
+              href={buildWhatsAppUrl(site.whatsapp, "Emergency Subaru Recovery Assistance needed.")}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '8px',
+                background: '#25D366',
+                color: 'var(--white)',
+                padding: '12px 20px',
+                borderRadius: '24px',
+                fontFamily: 'var(--font-heading)',
+                fontSize: '13px',
+                fontWeight: 600,
+                boxShadow: '0 4px 12px rgba(37, 211, 102, 0.25)'
+              }}
+            >
+              <WhatsAppVectorIcon tint="var(--white)" size={16} />
+              <span>EMERGENCY WHATSAPP</span>
+            </a>
+          </div>
         </div>
       </div>
     </div>

@@ -181,7 +181,7 @@ export function Parts() {
                             color: 'var(--white)',
                             textAlign: 'center',
                             padding: '10px',
-                            borderRadius: '4px',
+                            borderRadius: '24px',
                             fontFamily: 'var(--font-heading)',
                             fontSize: '13px',
                             cursor: 'pointer'
@@ -194,14 +194,14 @@ export function Parts() {
                           target="_blank"
                           rel="noopener noreferrer"
                           style={{
-                            background: 'var(--red)',
+                            background: '#25D366',
                             color: 'var(--white)',
-                            padding: '10px 14px',
-                            borderRadius: '4px',
+                            padding: '10px 16px',
+                            borderRadius: '24px',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
-                            boxShadow: 'var(--sh-red)'
+                            boxShadow: '0 4px 12px rgba(37, 211, 102, 0.25)'
                           }}
                           title="Order via WhatsApp"
                         >
@@ -258,14 +258,14 @@ export function Parts() {
                   alignItems: 'center',
                   justifyContent: 'center',
                   gap: '10px',
-                  background: 'var(--red)',
+                  background: '#25D366',
                   color: 'var(--white)',
                   padding: '14px',
-                  borderRadius: '4px',
+                  borderRadius: '24px',
                   fontFamily: 'var(--font-heading)',
                   fontSize: '15px',
                   fontWeight: 600,
-                  boxShadow: 'var(--sh-red)',
+                  boxShadow: '0 4px 12px rgba(37, 211, 102, 0.25)',
                   width: '100%'
                 }}
               >

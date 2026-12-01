@@ -62,15 +62,15 @@ export function Footer() {
             href={waUrl}
             target="_blank"
             rel="noopener noreferrer"
-            style={{
+             style={{
               display: 'inline-flex',
               alignItems: 'center',
               gap: '8px',
-              background: 'var(--red)',
+              background: '#25D366',
               color: 'var(--white)',
-              padding: '12px 20px',
-              borderRadius: '4px',
-              boxShadow: 'var(--sh-red)',
+              padding: '12px 24px',
+              borderRadius: '24px',
+              boxShadow: '0 4px 12px rgba(37, 211, 102, 0.25)',
               fontFamily: 'var(--font-heading)',
               fontWeight: 600,
               fontSize: '14px'
@@ -104,12 +104,12 @@ export function WhatsAppBubble() {
         bottom: '24px',
         right: '24px',
         zIndex: 999,
-        background: 'var(--red)',
+        background: '#25D366',
         color: 'var(--white)',
         width: '60px',
         height: '60px',
         borderRadius: '50%',
-        boxShadow: 'var(--sh-glow)',
+        boxShadow: '0 4px 14px rgba(37, 211, 102, 0.3)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
