@@ -142,6 +142,53 @@ export function validateImageFile(file) {
 }
 
 /**
+ * Compresses an uploaded image File onto an offscreen canvas so its Data URL
+ * stays safely under Firestore's 250 KB per-field limit.
+ */
+export function compressImageToDataUrl(file, maxWidth = 1200, maxLength = 190_000) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Failed to read image file'));
+    reader.onload = ev => {
+      const rawDataUrl = ev.target?.result;
+      if (!rawDataUrl || typeof rawDataUrl !== 'string') {
+        reject(new Error('Invalid image data'));
+        return;
+      }
+      if (rawDataUrl.length <= maxLength) {
+        resolve(rawDataUrl);
+        return;
+      }
+      const img = new Image();
+      img.onerror = () => resolve(rawDataUrl);
+      img.onload = () => {
+        const scale = Math.min(1, maxWidth / Math.max(img.width || 1, img.height || 1));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(rawDataUrl);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, w, h);
+        for (const q of [0.8, 0.65, 0.5, 0.35]) {
+          const out = canvas.toDataURL('image/jpeg', q);
+          if (out.length <= maxLength || q === 0.35) {
+            resolve(out);
+            return;
+          }
+        }
+      };
+      img.src = rawDataUrl;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+/**
  * Formats an ISO date string into a clean human-readable date.
  */
 export function formatArticleDate(isoDate) {

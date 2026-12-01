@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   MAX_BRIEF_WORDS,
+  compressImageToDataUrl,
   countWords,
   generateUniqueSlug,
   sanitizeArticleHtml,
@@ -56,7 +57,7 @@ export function BlogEditorModal({ article, existingBlogs, onSave, onClose }) {
     }
   };
 
-  const handleFeaturedImageUpload = e => {
+  const handleFeaturedImageUpload = async e => {
     const file = e.target.files?.[0];
     if (!file) return;
     const check = validateImageFile(file);
@@ -65,15 +66,16 @@ export function BlogEditorModal({ article, existingBlogs, onSave, onClose }) {
       return;
     }
     setImageError('');
-    const reader = new FileReader();
-    reader.onload = ev => {
-      setFeaturedImage(ev.target.result);
+    try {
+      const compressed = await compressImageToDataUrl(file);
+      setFeaturedImage(compressed);
       setErrors(prev => ({ ...prev, featuredImage: null }));
-    };
-    reader.readAsDataURL(file);
+    } catch {
+      setImageError('Could not process image file.');
+    }
   };
 
-  const handleInlineImageUpload = e => {
+  const handleInlineImageUpload = async e => {
     const file = e.target.files?.[0];
     if (!file) return;
     const check = validateImageFile(file);
@@ -82,12 +84,13 @@ export function BlogEditorModal({ article, existingBlogs, onSave, onClose }) {
       return;
     }
     setImageError('');
-    const reader = new FileReader();
-    reader.onload = ev => {
-      execCommand('insertImage', ev.target.result);
+    try {
+      const compressed = await compressImageToDataUrl(file, 960, 140_000);
+      execCommand('insertImage', compressed);
       setInlineImgOpen(false);
-    };
-    reader.readAsDataURL(file);
+    } catch {
+      setImageError('Could not process inline image file.');
+    }
   };
 
   const handleInsertLink = () => {

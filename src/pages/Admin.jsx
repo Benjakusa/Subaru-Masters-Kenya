@@ -6,7 +6,7 @@ import { SUBARU_MODELS } from '../data/seedData';
 import { FloatingInput } from '../components/FloatingInput';
 import { Icon } from '../components/Icon';
 import { BlogEditorModal } from '../components/BlogEditorModal';
-import { formatArticleDate } from '../utils/blogHelpers';
+import { compressImageToDataUrl, formatArticleDate, validateImageFile } from '../utils/blogHelpers';
 import { useModalFocusTrap } from '../utils/springSystem';
 
 function ToggleSwitch({ checked, onChange, label }) {
@@ -44,16 +44,18 @@ function ImageUploadField({ value, onChange, label = 'Image URL / Upload Image' 
           <span>Upload File</span>
           <input
             type="file"
-            accept="image/*"
+            accept="image/png,image/jpeg,image/webp"
             style={{ display: 'none' }}
-            onChange={e => {
-              const file = e.target.files[0];
-              if (file) {
-                const reader = new FileReader();
-                reader.onload = ev => {
-                  onChange(ev.target.result);
-                };
-                reader.readAsDataURL(file);
+            onChange={async e => {
+              const file = e.target.files?.[0];
+              if (!file) return;
+              const check = validateImageFile(file);
+              if (!check.valid) return;
+              try {
+                const compressed = await compressImageToDataUrl(file);
+                onChange(compressed);
+              } catch {
+                // ignore invalid image
               }
             }}
           />
@@ -72,6 +74,16 @@ export function Admin() {
   const {
     siteData,
     isAdminAuthenticated,
+    cloudConfigured,
+    cloudSession,
+    isCloudAdmin,
+    cloudSyncStatus,
+    cloudSeeded,
+    connectGoogleCloudAdmin,
+    connectEmailCloudAdmin,
+    disconnectCloudAdmin,
+    syncSeedCatalogToCloud,
+    reloadFromCloud,
     verifyAdminPassword,
     logoutAdmin,
     exportDataJson,
@@ -79,6 +91,13 @@ export function Admin() {
     saveBlogArticle,
     deleteBlogArticle,
     toggleBlogStatus,
+    saveProduct,
+    deleteProduct,
+    saveCategory,
+    deleteCategory,
+    saveSlide,
+    deleteSlide,
+    deleteReview,
     dispatch,
     showToast
   } = useSite();
@@ -86,6 +105,9 @@ export function Admin() {
   const [passwordInput, setPasswordInput] = useState('');
   const [loginError, setLoginError] = useState('');
   const [activeTab, setActiveTab] = useState('products');
+  const [showEmailCloudForm, setShowEmailCloudForm] = useState(false);
+  const [cloudEmail, setCloudEmail] = useState('');
+  const [cloudPass, setCloudPass] = useState('');
 
   // Editor states
   const [editProduct, setEditProduct] = useState(null);
@@ -193,6 +215,93 @@ export function Admin() {
       </div>
 
       <div className="container" style={{ marginTop: 'clamp(20px, 4vw, 36px)' }}>
+        {/* Firebase Cloud Sync Bar */}
+        <div
+          className="card-padded"
+          style={{
+            marginBottom: '20px',
+            padding: '14px 18px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '12px',
+            borderLeft: `4px solid ${isCloudAdmin ? '#25D366' : 'var(--red)'}`
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+            <div>
+              <div style={{ fontSize: 'var(--font-sm)', fontWeight: 700, color: 'var(--black)' }}>
+                {!cloudConfigured
+                  ? 'Firebase Cloud Sync: Not Configured (Local Browser Storage Only)'
+                  : isCloudAdmin
+                    ? `Firebase Cloud Sync Active (${cloudSession?.email || 'Admin'})`
+                    : 'Firebase Cloud Sync: Sign in to publish changes to all visitors'}
+              </div>
+              <div style={{ fontSize: 'var(--font-xs)', color: 'var(--black-70)' }}>
+                {!cloudConfigured
+                  ? 'Add VITE_FIREBASE_API_KEY, VITE_FIREBASE_PROJECT_ID, and VITE_GOOGLE_CLIENT_ID in .env or Vercel Environment Variables.'
+                  : isCloudAdmin
+                    ? `Status: ${cloudSyncStatus}${cloudSeeded ? ' • Live for all visitors' : ' • Cloud database not seeded yet'}`
+                    : 'Visitors read published content from Firestore automatically. Sign in with your workshop admin Google account to write.'}
+              </div>
+            </div>
+
+            {cloudConfigured && (
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                {!isCloudAdmin ? (
+                  <>
+                    <button type="button" onClick={connectGoogleCloudAdmin} className="btn btn-primary btn-sm">
+                      Connect Google Admin
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowEmailCloudForm(prev => !prev)}
+                      className="btn btn-outline btn-sm"
+                    >
+                      Email Sign-In
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button type="button" onClick={syncSeedCatalogToCloud} className="btn btn-primary btn-sm">
+                      Sync All Data to Cloud
+                    </button>
+                    <button type="button" onClick={() => reloadFromCloud()} className="btn btn-outline btn-sm">
+                      Refresh
+                    </button>
+                    <button type="button" onClick={disconnectCloudAdmin} className="btn btn-secondary btn-sm">
+                      Disconnect
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+
+          {cloudConfigured && !isCloudAdmin && showEmailCloudForm && (
+            <form
+              onSubmit={async e => {
+                e.preventDefault();
+                const ok = await connectEmailCloudAdmin(cloudEmail, cloudPass);
+                if (ok) {
+                  setShowEmailCloudForm(false);
+                  setCloudPass('');
+                }
+              }}
+              style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center', paddingTop: '8px', borderTop: '1px solid var(--black-05)' }}
+            >
+              <div style={{ flex: '1 1 180px' }}>
+                <FloatingInput label="Firebase Admin Email" type="email" value={cloudEmail} onChange={e => setCloudEmail(e.target.value)} required />
+              </div>
+              <div style={{ flex: '1 1 160px' }}>
+                <FloatingInput label="Firebase Password" type="password" value={cloudPass} onChange={e => setCloudPass(e.target.value)} required />
+              </div>
+              <button type="submit" className="btn btn-primary btn-sm">
+                Sign In to Cloud
+              </button>
+            </form>
+          )}
+        </div>
+
         {/* Navigation Tabs */}
         <div role="tablist" aria-label="Admin sections" style={{ display: 'flex', gap: '8px', overflowX: 'auto', marginBottom: '24px', paddingBlock: '6px' }}>
           {[
@@ -281,10 +390,7 @@ export function Admin() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => {
-                        dispatch({ type: 'DELETE_PRODUCT', payload: p.id });
-                        showToast('Product deleted');
-                      }}
+                      onClick={() => deleteProduct(p.id)}
                       className="btn btn-primary btn-sm"
                     >
                       Delete
@@ -513,10 +619,7 @@ export function Admin() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => {
-                        dispatch({ type: 'DELETE_CATEGORY', payload: { categoryId: c.id, moveToCategoryId: null } });
-                        showToast('Category deleted');
-                      }}
+                      onClick={() => deleteCategory(c.id)}
                       className="btn btn-primary btn-sm"
                     >
                       Delete
@@ -619,10 +722,7 @@ export function Admin() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => {
-                        dispatch({ type: 'DELETE_SLIDE', payload: slide.id });
-                        showToast('Hero slide deleted');
-                      }}
+                      onClick={() => deleteSlide(slide.id)}
                       className="btn btn-primary btn-sm"
                     >
                       Delete
@@ -682,10 +782,7 @@ export function Admin() {
                   </div>
                   <button
                     type="button"
-                    onClick={() => {
-                      dispatch({ type: 'DELETE_REVIEW', payload: r.id });
-                      showToast('Review removed');
-                    }}
+                    onClick={() => deleteReview(r.id)}
                     className="btn btn-primary btn-sm"
                   >
                     Delete
@@ -825,9 +922,8 @@ export function Admin() {
                 <button
                   type="button"
                   onClick={() => {
-                    dispatch({ type: 'UPSERT_PRODUCT', payload: editProduct });
+                    saveProduct(editProduct);
                     setEditProduct(null);
-                    showToast('Product saved successfully');
                   }}
                   className="btn btn-primary"
                   style={{ flex: 1 }}
@@ -889,9 +985,8 @@ export function Admin() {
                 <button
                   type="button"
                   onClick={() => {
-                    dispatch({ type: 'UPSERT_CATEGORY', payload: editCategory });
+                    saveCategory(editCategory);
                     setEditCategory(null);
-                    showToast('Category saved successfully');
                   }}
                   className="btn btn-primary"
                   style={{ flex: 1 }}
@@ -985,9 +1080,8 @@ export function Admin() {
                 <button
                   type="button"
                   onClick={() => {
-                    dispatch({ type: 'UPSERT_SLIDE', payload: editSlide });
+                    saveSlide(editSlide);
                     setEditSlide(null);
-                    showToast('Hero slide saved successfully');
                   }}
                   className="btn btn-primary"
                   style={{ flex: 1 }}
