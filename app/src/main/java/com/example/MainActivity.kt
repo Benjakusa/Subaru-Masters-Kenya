@@ -23,14 +23,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.credentials.CredentialManager
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.auth.authStateFlow
+import com.example.auth.signOutFromFirebase
+import com.example.data.SiteRepository
 import com.example.model.AppPage
 import com.example.ui.components.*
 import com.example.ui.screens.*
 import com.example.ui.theme.*
 import com.example.utils.SmkUtils
 import com.example.viewmodel.SmkViewModel
+import com.google.firebase.Firebase
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.auth
+import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -39,17 +50,81 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             SmkTheme {
-                SmkAppRoot()
+                SmkAuthenticatedGate()
             }
         }
     }
 }
 
 @Composable
-fun SmkAppRoot(viewModel: SmkViewModel = viewModel()) {
+fun SmkAuthenticatedGate(auth: FirebaseAuth = Firebase.auth) {
+    val currentUser by auth.authStateFlow().collectAsStateWithLifecycle(initialValue = auth.currentUser)
+    val user = currentUser
+    val uid = user?.uid.orEmpty()
+    val email = user?.email.orEmpty()
+    val isVerifiedOwner = user != null &&
+        email.equals(SiteRepository.OWNER_EMAIL, ignoreCase = true) &&
+        user.isEmailVerified
+
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val credentialManager = remember(context) { CredentialManager.create(context) }
+
+    var activePage by remember { mutableStateOf(AppPage.HOME) }
+    var activeAdminUnlocked by remember { mutableStateOf(false) }
+
+    key(uid) {
+        val viewModel: SmkViewModel = viewModel(
+            key = uid.ifBlank { "public_guest" },
+            factory = viewModelFactory {
+                initializer {
+                    val app = checkNotNull(this[APPLICATION_KEY]) {
+                        "APPLICATION_KEY missing from CreationExtras"
+                    }
+                    val databaseId = app.getString(R.string.firestore_database_id)
+                    val db = FirebaseFirestore.getInstance(databaseId)
+                    val repo = SiteRepository(db = db, auth = Firebase.auth, context = app)
+                    SmkViewModel(
+                        repository = repo,
+                        currentUserId = uid,
+                        currentUserEmail = email,
+                        isVerifiedOwner = isVerifiedOwner,
+                        initialPage = activePage,
+                        initialAdminUnlocked = activeAdminUnlocked
+                    )
+                }
+            }
+        )
+        val uiStateForSync by viewModel.uiState.collectAsStateWithLifecycle()
+        LaunchedEffect(uiStateForSync.currentPage, uiStateForSync.isAdminAuthenticated) {
+            activePage = uiStateForSync.currentPage
+            activeAdminUnlocked = uiStateForSync.isAdminAuthenticated
+        }
+        SmkAppRoot(
+            viewModel = viewModel,
+            onPrepareOwnerSignIn = { isUnlocked ->
+                activePage = AppPage.ADMIN
+                activeAdminUnlocked = isUnlocked
+            },
+            onSignOut = {
+                activePage = AppPage.HOME
+                activeAdminUnlocked = false
+                signOutFromFirebase(credentialManager, scope)
+            }
+        )
+    }
+}
+
+@Composable
+fun SmkAppRoot(
+    viewModel: SmkViewModel,
+    onPrepareOwnerSignIn: (Boolean) -> Unit,
+    onSignOut: () -> Unit
+) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val storedState by viewModel.storedState.collectAsStateWithLifecycle()
     val siteData by viewModel.activeSiteData.collectAsStateWithLifecycle()
+    val userBookingsState by viewModel.userBookingsState.collectAsStateWithLifecycle()
 
     val context = LocalContext.current
     val drawerState = rememberDrawerState(DrawerValue.Closed)
@@ -72,7 +147,6 @@ fun SmkAppRoot(viewModel: SmkViewModel = viewModel()) {
         AppPage.ADMIN -> homeListState
     }
 
-    // Scroll to top when route changes
     LaunchedEffect(uiState.currentPage) {
         if (uiState.currentPage != AppPage.ADMIN) {
             currentListState.scrollToItem(0)
@@ -83,7 +157,13 @@ fun SmkAppRoot(viewModel: SmkViewModel = viewModel()) {
         derivedStateOf { currentListState.firstVisibleItemIndex > 1 }
     }
 
-    BackHandler(enabled = drawerState.isOpen || uiState.currentPage != AppPage.HOME || uiState.selectedProductId != null || uiState.lightboxImage != null || uiState.showImageCredits) {
+    BackHandler(
+        enabled = drawerState.isOpen ||
+            uiState.currentPage != AppPage.HOME ||
+            uiState.selectedProductId != null ||
+            uiState.lightboxImage != null ||
+            uiState.showImageCredits
+    ) {
         if (drawerState.isOpen) {
             scope.launch { drawerState.close() }
         } else {
@@ -97,6 +177,8 @@ fun SmkAppRoot(viewModel: SmkViewModel = viewModel()) {
                 uiState = uiState,
                 storedState = storedState,
                 viewModel = viewModel,
+                onPrepareOwnerSignIn = { onPrepareOwnerSignIn(uiState.isAdminAuthenticated) },
+                onSignOut = onSignOut,
                 onExitAdmin = { viewModel.navigateTo(AppPage.HOME) }
             )
             SmkToastHost(
@@ -119,7 +201,9 @@ fun SmkAppRoot(viewModel: SmkViewModel = viewModel()) {
                 SmkDrawerContent(
                     currentPage = uiState.currentPage,
                     site = siteData.site,
+                    userEmail = uiState.userEmail,
                     onNavigate = { viewModel.navigateTo(it) },
+                    onSignOut = onSignOut,
                     onClose = { scope.launch { drawerState.close() } }
                 )
             }
@@ -144,10 +228,11 @@ fun SmkAppRoot(viewModel: SmkViewModel = viewModel()) {
                                 onMenuClick = { scope.launch { drawerState.open() } },
                                 onLogoClick = { viewModel.navigateTo(AppPage.HOME) },
                                 onWhatsAppClick = {
-                                    SmkUtils.openWhatsApp(
+                                    SmkUtils.openDirectWhatsAppLink(
                                         context,
+                                        siteData.site.directWhatsappUrl,
                                         siteData.site.whatsapp,
-                                        "${siteData.site.greeting}, I'd like help with my Subaru."
+                                        ""
                                     )
                                 },
                                 onTogglePreview = viewModel::setPreviewMode
@@ -219,7 +304,9 @@ fun SmkAppRoot(viewModel: SmkViewModel = viewModel()) {
                                 AppPage.CONTACT -> ContactBookingScreen(
                                     data = siteData,
                                     preselectedService = uiState.preselectedServiceTitle,
+                                    userBookingsState = userBookingsState,
                                     listState = contactListState,
+                                    onSaveBooking = viewModel::submitBookingRecord,
                                     onClearPreselectedService = viewModel::clearPreselectedService,
                                     onNavigate = { viewModel.navigateTo(it) },
                                     onOpenCredits = { viewModel.toggleImageCredits(true) }
@@ -227,7 +314,6 @@ fun SmkAppRoot(viewModel: SmkViewModel = viewModel()) {
                                 AppPage.ADMIN -> Unit
                             }
 
-                            // Floating WhatsApp + BackToTop stack
                             Column(
                                 modifier = Modifier
                                     .align(Alignment.BottomEnd)
@@ -260,10 +346,11 @@ fun SmkAppRoot(viewModel: SmkViewModel = viewModel()) {
                                 }
                                 FloatingWhatsAppButton(
                                     onClick = {
-                                        SmkUtils.openWhatsApp(
+                                        SmkUtils.openDirectWhatsAppLink(
                                             context,
+                                            siteData.site.directWhatsappUrl,
                                             siteData.site.whatsapp,
-                                            "${siteData.site.greeting}, I have a Subaru enquiry."
+                                            ""
                                         )
                                     }
                                 )
@@ -283,7 +370,6 @@ fun SmkAppRoot(viewModel: SmkViewModel = viewModel()) {
         }
     }
 
-    // Lightbox & Image Credits Dialogs
     if (uiState.lightboxImage != null) {
         LightboxDialog(
             imageSlotOrPath = uiState.lightboxImage!!,

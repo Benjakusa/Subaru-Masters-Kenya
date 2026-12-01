@@ -1,6 +1,6 @@
 {
   "name": "SMK Subaru",
-  "description": "Subaru Mechanics Kenya — specialist Subaru servicing, diagnostics, spare parts catalog with WhatsApp ordering, reviews, booking, and local admin studio.",
+  "description": "Subaru Master Mechanics Kenya — specialist Subaru garage in Lang'ata, Nairobi with Cloud Firestore catalog sync, genuine parts & ex-Japan drivetrains, 4 service pillars, booking, and Google-authenticated Admin Studio.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

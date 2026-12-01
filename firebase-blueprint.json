@@ -1,0 +1,222 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized Subaru Master Mechanics Kenya workshop administrator.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Spare part or ex-Japan engine/gearbox listing visible across all devices.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "categoryId": { "type": "string" },
+        "price": { "type": "integer" },
+        "comparePrice": { "type": "integer" },
+        "stock": { "type": "boolean" },
+        "models": { "type": "array" },
+        "partNumber": { "type": "string" },
+        "summary": { "type": "string" },
+        "description": { "type": "string" },
+        "images": { "type": "array" },
+        "featured": { "type": "boolean" },
+        "published": { "type": "boolean" },
+        "created": { "type": "integer" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "categoryId", "stock", "models", "images", "featured", "published", "created", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Spare part category.",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string" },
+        "name": { "type": "string" },
+        "order": { "type": "integer" },
+        "published": { "type": "boolean" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["slug", "name", "order", "published", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Service": {
+      "title": "Service",
+      "description": "Categorized workshop service item.",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string" },
+        "category": { "type": "string" },
+        "title": { "type": "string" },
+        "summary": { "type": "string" },
+        "included": { "type": "array" },
+        "image": { "type": "string" },
+        "published": { "type": "boolean" },
+        "order": { "type": "integer" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["slug", "category", "title", "summary", "included", "image", "published", "order", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Slide": {
+      "title": "Slide",
+      "description": "Home hero carousel slide.",
+      "type": "object",
+      "properties": {
+        "image": { "type": "string" },
+        "headline": { "type": "string" },
+        "text": { "type": "string" },
+        "btn1Label": { "type": "string" },
+        "btn1Link": { "type": "string" },
+        "btn2Label": { "type": "string" },
+        "btn2Link": { "type": "string" },
+        "align": { "type": "string" },
+        "overlay": { "type": "integer" },
+        "published": { "type": "boolean" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["image", "headline", "text", "btn1Label", "btn1Link", "overlay", "published", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "Customer workshop review.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "car": { "type": "string" },
+        "service": { "type": "string" },
+        "rating": { "type": "integer" },
+        "text": { "type": "string" },
+        "date": { "type": "string" },
+        "photo": { "type": "string" },
+        "published": { "type": "boolean" },
+        "sampleItem": { "type": "boolean" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "car", "service", "rating", "text", "date", "published", "sampleItem", "createdBy", "createdAt", "updatedAt"]
+    },
+    "GalleryPhoto": {
+      "title": "GalleryPhoto",
+      "description": "Workshop gallery photo.",
+      "type": "object",
+      "properties": {
+        "image": { "type": "string" },
+        "caption": { "type": "string" },
+        "category": { "type": "string" },
+        "published": { "type": "boolean" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["image", "caption", "category", "published", "createdBy", "createdAt", "updatedAt"]
+    },
+    "TeamMember": {
+      "title": "TeamMember",
+      "description": "Workshop team profile.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "role": { "type": "string" },
+        "photo": { "type": "string" },
+        "link": { "type": "string" },
+        "sampleItem": { "type": "boolean" },
+        "published": { "type": "boolean" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "role", "photo", "sampleItem", "published", "createdBy", "createdAt", "updatedAt"]
+    },
+    "SiteSettingsDoc": {
+      "title": "SiteSettingsDoc",
+      "description": "Shared workshop configuration, business info, about story, stats, and FAQs.",
+      "type": "object",
+      "properties": {
+        "siteJson": { "type": "string" },
+        "published": { "type": "boolean" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["siteJson", "published", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Booking": {
+      "title": "Booking",
+      "description": "Customer service booking saved privately per user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "fullName": { "type": "string" },
+        "phone": { "type": "string" },
+        "carModel": { "type": "string" },
+        "carYear": { "type": "string" },
+        "plate": { "type": "string" },
+        "service": { "type": "string" },
+        "preferredDate": { "type": "string" },
+        "timeSlot": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "fullName", "phone", "carModel", "carYear", "service", "preferredDate", "timeSlot", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "AdminUser" },
+      "description": "Admin role directory"
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "Product" },
+      "description": "Published and draft spare parts catalog"
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "Category" },
+      "description": "Spare parts categories"
+    },
+    "/services/{serviceId}": {
+      "schema": { "$ref": "Service" },
+      "description": "Categorized Subaru workshop services"
+    },
+    "/slides/{slideId}": {
+      "schema": { "$ref": "Slide" },
+      "description": "Hero slider slides"
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "Review" },
+      "description": "Verified owner reviews"
+    },
+    "/gallery/{galleryId}": {
+      "schema": { "$ref": "GalleryPhoto" },
+      "description": "Workshop photo gallery"
+    },
+    "/team/{teamId}": {
+      "schema": { "$ref": "TeamMember" },
+      "description": "Workshop team profiles"
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "SiteSettingsDoc" },
+      "description": "Shared site settings, about story, stats, and FAQs"
+    },
+    "/users/{userId}/bookings/{bookingId}": {
+      "schema": { "$ref": "Booking" },
+      "description": "Private customer booking history"
+    }
+  }
+}

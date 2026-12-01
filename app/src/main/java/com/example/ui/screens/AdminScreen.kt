@@ -23,6 +23,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.auth.GoogleSignInButton
+import com.example.data.SiteRepository
 import com.example.data.StoredSiteState
 import com.example.model.*
 import com.example.ui.components.*
@@ -37,13 +39,20 @@ fun AdminScreen(
     uiState: SmkUiState,
     storedState: StoredSiteState,
     viewModel: SmkViewModel,
+    onPrepareOwnerSignIn: () -> Unit,
+    onSignOut: () -> Unit,
     onExitAdmin: () -> Unit
 ) {
     if (!uiState.isAdminAuthenticated) {
         AdminLoginGate(
+            userEmail = uiState.userEmail,
+            isCloudAdmin = uiState.isCloudAdmin,
             failedAttempts = uiState.failedAttempts,
             lockSeconds = uiState.lockSecondsRemaining,
             onUnlock = viewModel::attemptAdminLogin,
+            onPrepareOwnerSignIn = onPrepareOwnerSignIn,
+            onAuthError = { viewModel.showToast(it) },
+            onSignOut = onSignOut,
             onBack = onExitAdmin
         )
         return
@@ -107,15 +116,21 @@ fun AdminScreen(
                     Column {
                         Text("SMK ADMIN STUDIO", style = MaterialTheme.typography.titleLarge, color = SmkWhite)
                         Text(
-                            if (storedState.hasUnsavedChanges) "Draft modified • v${draft.version}" else "Synced • v${draft.version}",
+                            text = when {
+                                uiState.isCloudSyncing -> "Syncing to Cloud Firestore..."
+                                uiState.isCloudAdmin && storedState.isCloudSynced -> "Cloud Live Sync Active • ${uiState.userEmail}"
+                                else -> "Local Preview • v${draft.version}"
+                            },
                             style = MaterialTheme.typography.bodySmall,
-                            color = SmkRed
+                            color = SmkRed,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     SmkButton(
-                        text = "Publish",
+                        text = if (uiState.isCloudAdmin) "Export" else "Publish",
                         onClick = { viewModel.exportAndPublishData() },
                         variant = SmkButtonVariant.PRIMARY_RED,
                         compact = true
@@ -126,7 +141,7 @@ fun AdminScreen(
                 }
             }
 
-            // Security notice banner
+            // Cloud Sync / Security Banner
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -135,7 +150,11 @@ fun AdminScreen(
                     .padding(horizontal = 10.dp, vertical = 6.dp)
             ) {
                 Text(
-                    text = "Local admin notice: This password protects the admin studio on this device only. Export data.json to share updates.",
+                    text = if (uiState.isCloudAdmin) {
+                        "Permanent Cloud Sync: Every spare part, photo, and service edit you save stays live for all customers until you delete it."
+                    } else {
+                        "Password unlocked. Connect the workshop owner Google account (${SiteRepository.OWNER_EMAIL}) below so uploaded parts sync live to all customers."
+                    },
                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
                     color = SmkWhite75
                 )
@@ -176,19 +195,57 @@ fun AdminScreen(
                     item {
                         SmkCard(elevation = 12.dp, modifier = Modifier.fillMaxWidth()) {
                             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Text("HONEST LOCAL PUBLISHING MODEL", style = MaterialTheme.typography.labelLarge, color = SmkRed)
                                 Text(
-                                    "Changes autosave locally on this device. Toggle Preview Mode to inspect draft updates across the app, then tap Publish / Export data.json when ready to distribute updated site data.",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = SmkBlack
+                                    text = if (uiState.isCloudAdmin) "PERMANENT CLOUD DATABASE ACTIVE" else "LOCAL PREVIEW MODE",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = SmkRed
                                 )
+                                    Text(
+                                        text = if (uiState.isCloudAdmin) {
+                                            "Any product you upload, edit, or delete here saves directly to Cloud Firestore and stays visible to every app user until you remove or unpublish it."
+                                        } else {
+                                            "Connect the workshop owner Google account (${SiteRepository.OWNER_EMAIL}) to publish spare parts permanently to Cloud Firestore for all users."
+                                        },
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = SmkBlack
+                                    )
+                                    if (uiState.cloudError != null) {
+                                        Text(
+                                            text = "Sync notice: ${uiState.cloudError}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = SmkRed
+                                        )
+                                    }
+                                    if (uiState.isCloudAdmin) {
+                                        SmkButton(
+                                            text = if (storedState.isCloudSeeded) "Re-Sync Default Catalog to Cloud" else "Publish Default Catalog to Cloud",
+                                            onClick = { viewModel.syncDefaultCatalogToCloud(force = true) },
+                                            variant = SmkButtonVariant.DARK_BLACK,
+                                            compact = true,
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                    } else if (uiState.userEmail.isBlank()) {
+                                        GoogleSignInButton(
+                                            onAuthSuccess = { onPrepareOwnerSignIn() },
+                                            onAuthError = { viewModel.showToast(it) },
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                    } else {
+                                        SmkButton(
+                                            text = "Switch Google Account (${uiState.userEmail})",
+                                            onClick = onSignOut,
+                                            variant = SmkButtonVariant.DARK_BLACK,
+                                            compact = true,
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                    }
                                 SmkCheckboxRow(
-                                    label = "Preview Mode (show draft changes on public screens)",
+                                    label = "Preview Mode (inspect local draft changes)",
                                     checked = storedState.previewMode,
                                     onCheckedChange = viewModel::setPreviewMode
                                 )
                                 Text(
-                                    text = "Last export: ${storedState.lastExportTime}  •  Draft size: ${uiState.dataSizeKb} KB",
+                                    text = "Cloud seeded: ${if (storedState.isCloudSeeded) "Yes" else "Pending"}  •  Payload: ${uiState.dataSizeKb} KB",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = if (uiState.dataSizeKb > 3500) SmkRed else SmkBlack70
                                 )
@@ -534,9 +591,14 @@ fun AdminScreen(
 
 @Composable
 private fun AdminLoginGate(
+    userEmail: String,
+    isCloudAdmin: Boolean,
     failedAttempts: Int,
     lockSeconds: Int,
     onUnlock: (String) -> Unit,
+    onPrepareOwnerSignIn: () -> Unit,
+    onAuthError: (String) -> Unit,
+    onSignOut: () -> Unit,
     onBack: () -> Unit
 ) {
     var password by remember { mutableStateOf("") }
@@ -545,6 +607,7 @@ private fun AdminLoginGate(
             .fillMaxSize()
             .background(SmkBlack)
             .statusBarsPadding()
+            .navigationBarsPadding()
             .padding(24.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -553,9 +616,13 @@ private fun AdminLoginGate(
                 modifier = Modifier.padding(22.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                Text("ADMIN STUDIO", style = MaterialTheme.typography.headlineMedium, color = SmkBlack)
+                Text("ADMIN SIGN IN", style = MaterialTheme.typography.headlineMedium, color = SmkBlack)
                 Text(
-                    "This password only protects this admin page on this device. It is not server security. Default passcode: subaru254",
+                    text = if (isCloudAdmin) {
+                        "Owner Google account ($userEmail) verified. Enter your admin password to unlock Admin Studio."
+                    } else {
+                        "Only the workshop admin signs in here. Public visitors can browse the entire app without signing in."
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = SmkBlack70
                 )
@@ -563,7 +630,7 @@ private fun AdminLoginGate(
                     value = password,
                     onValueChange = { password = it },
                     label = "Admin Password",
-                    placeholder = "Enter passcode",
+                    placeholder = "Enter admin password",
                     isPassword = true,
                     error = when {
                         lockSeconds > 0 -> "Too many attempts. Locked for ${lockSeconds}s"
@@ -572,15 +639,31 @@ private fun AdminLoginGate(
                     }
                 )
                 SmkButton(
-                    text = if (lockSeconds > 0) "Locked (${lockSeconds}s)" else "Unlock Admin",
+                    text = if (lockSeconds > 0) "Locked (${lockSeconds}s)" else "Sign In to Admin",
                     onClick = { onUnlock(password) },
                     enabled = lockSeconds == 0,
                     modifier = Modifier.fillMaxWidth()
                 )
+                if (!isCloudAdmin) {
+                    if (userEmail.isBlank()) {
+                        GoogleSignInButton(
+                            onAuthSuccess = { onPrepareOwnerSignIn() },
+                            onAuthError = onAuthError,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    } else {
+                        SmkButton(
+                            text = "Switch Google Account ($userEmail)",
+                            onClick = onSignOut,
+                            variant = SmkButtonVariant.DARK_BLACK,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
                 SmkButton(
                     text = "Back to Public Site",
                     onClick = onBack,
-                    variant = SmkButtonVariant.DARK_BLACK,
+                    variant = SmkButtonVariant.LIGHT_WHITE,
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -718,9 +801,13 @@ private fun SiteSettingsEditor(
     var name by remember(site) { mutableStateOf(site.name) }
     var tagline by remember(site) { mutableStateOf(site.tagline) }
     var phone by remember(site) { mutableStateOf(site.phone) }
+    var localPhone by remember(site) { mutableStateOf(site.localPhone) }
     var whatsapp by remember(site) { mutableStateOf(site.whatsapp) }
+    var directWhatsappUrl by remember(site) { mutableStateOf(site.directWhatsappUrl) }
     var email by remember(site) { mutableStateOf(site.email) }
     var location by remember(site) { mutableStateOf(site.location) }
+    var plusCode by remember(site) { mutableStateOf(site.plusCode) }
+    var priceTier by remember(site) { mutableStateOf(site.priceTier) }
     var mapUrl by remember(site) { mutableStateOf(site.mapEmbed) }
     var greeting by remember(site) { mutableStateOf(site.greeting) }
     var allowSunday by remember(site) { mutableStateOf(site.allowSundayBooking) }
@@ -733,8 +820,11 @@ private fun SiteSettingsEditor(
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("SITE SETTINGS", style = MaterialTheme.typography.headlineMedium, color = SmkBlack)
                 SmkTextField(name, { name = it }, "Business Name")
-                SmkTextField(tagline, { tagline = it }, "Tagline")
-                SmkTextField(phone, { phone = it }, "Display Phone")
+                SmkTextField(tagline, { tagline = it }, "Tagline / Bio", singleLine = false, minLines = 3)
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SmkTextField(phone, { phone = it }, "Phone (+254...)", modifier = Modifier.weight(1f))
+                    SmkTextField(localPhone, { localPhone = it }, "Local Phone", modifier = Modifier.weight(1f))
+                }
                 SmkTextField(
                     value = whatsapp,
                     onValueChange = { whatsapp = it.filter { ch -> ch.isDigit() }; whatsappErr = null },
@@ -742,8 +832,11 @@ private fun SiteSettingsEditor(
                     error = whatsappErr,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                 )
+                SmkTextField(directWhatsappUrl, { directWhatsappUrl = it }, "Direct WhatsApp Link")
                 SmkTextField(email, { email = it }, "Email")
-                SmkTextField(location, { location = it }, "Location")
+                SmkTextField(location, { location = it }, "Physical Location")
+                SmkTextField(plusCode, { plusCode = it }, "Plus Code")
+                SmkTextField(priceTier, { priceTier = it }, "Price Tier")
                 SmkTextField(mapUrl, { mapUrl = it }, "Google Maps URL (https://...)")
                 SmkTextField(greeting, { greeting = it }, "Default WhatsApp Greeting")
                 SmkCheckboxRow("Allow Sunday Service Bookings", allowSunday, { allowSunday = it })
@@ -756,9 +849,13 @@ private fun SiteSettingsEditor(
                                 name = name.trim(),
                                 tagline = tagline.trim(),
                                 phone = phone.trim(),
+                                localPhone = localPhone.trim(),
                                 whatsapp = whatsapp.trim(),
+                                directWhatsappUrl = directWhatsappUrl.trim(),
                                 email = email.trim(),
                                 location = location.trim(),
+                                plusCode = plusCode.trim(),
+                                priceTier = priceTier.trim(),
                                 mapEmbed = mapUrl.trim(),
                                 greeting = greeting.trim(),
                                 allowSundayBooking = allowSunday

@@ -76,6 +76,33 @@ fun ImagePickerRow(
                 )
             }
         }
+        var urlInput by remember(currentImage) {
+            mutableStateOf(if (currentImage.startsWith("https://")) currentImage else "")
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.Bottom
+        ) {
+            SmkTextField(
+                value = urlInput,
+                onValueChange = { urlInput = it },
+                label = "Or Image HTTPS URL",
+                placeholder = "https://...",
+                modifier = Modifier.weight(1f)
+            )
+            SmkButton(
+                text = "Use",
+                onClick = {
+                    val clean = urlInput.trim()
+                    if (clean.startsWith("https://")) {
+                        onImageSelected(clean)
+                    }
+                },
+                variant = SmkButtonVariant.DARK_BLACK,
+                compact = true
+            )
+        }
         if (currentImage.isNotBlank()) {
             SmkStockImage(
                 imageSlotOrPath = currentImage,
@@ -151,7 +178,7 @@ fun ServiceEditorDialog(
     onSave: (ServiceItem) -> Unit
 ) {
     var title by remember { mutableStateOf(initial?.title ?: "") }
-    var category by remember { mutableStateOf(initial?.category ?: "Maintenance") }
+    var category by remember { mutableStateOf(initial?.category ?: "Routine Maintenance & Diagnostics") }
     var summary by remember { mutableStateOf(initial?.summary ?: "") }
     var includedRaw by remember { mutableStateOf(initial?.included?.joinToString("\n") ?: "") }
     var image by remember { mutableStateOf(initial?.image ?: "slot://hero_service") }
@@ -207,7 +234,11 @@ fun ProductEditorDialog(
     var stock by remember { mutableStateOf(initial?.stock ?: true) }
     var featured by remember { mutableStateOf(initial?.featured ?: false) }
     var published by remember { mutableStateOf(initial?.published ?: true) }
-    var selectedModels by remember { mutableStateOf(initial?.models?.toSet() ?: setOf("Forester", "Impreza")) }
+    var selectedModels by remember {
+        mutableStateOf(
+            initial?.models?.toSet() ?: setOf("Impreza (GC8, GG2, GH2, 22B)", "Forester (SF, SG, SH)")
+        )
+    }
     var images by remember { mutableStateOf(initial?.images?.ifEmpty { listOf("slot://hero_parts") } ?: listOf("slot://hero_parts")) }
 
     val selectedCategoryName = categories.find { it.id == categoryId }?.name ?: "Select Category"

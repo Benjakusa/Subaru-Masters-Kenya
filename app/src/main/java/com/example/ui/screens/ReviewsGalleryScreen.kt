@@ -348,7 +348,7 @@ fun ReviewsGalleryScreen(
                                     revError = "Please enter your name, Subaru model, and message."
                                 } else {
                                     val msg = buildString {
-                                        appendLine("Hello Subaru Mechanics Kenya, here is my workshop review:")
+                                        appendLine("Hello Subaru Master Mechanics Kenya, here is my workshop review:")
                                         appendLine("Name: ${revName.trim()}")
                                         appendLine("Car: ${revCar.trim()}")
                                         appendLine("Rating: $revStars / 5 stars")

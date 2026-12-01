@@ -57,9 +57,9 @@ fun ServicesScreen(
     ) {
         item {
             SmkPageBanner(
-                title = "Subaru Services",
+                title = "4 Specialist Service Pillars",
                 breadcrumb = "Services",
-                subtitle = "Routine mileage maintenance, Boxer engine overhauls, CVT servicing, suspension, diagnostics & bodywork.",
+                subtitle = "Routine maintenance & diagnostics, engine & transmission, suspension/brakes/steering, and electrical & bodywork.",
                 imageSlot = "slot://hero_service"
             )
         }
@@ -73,9 +73,9 @@ fun ServicesScreen(
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 SmkSectionHeader(
-                    eyebrow = "WORKSHOP MENU",
-                    title = "Select a Service Category",
-                    intro = "Every service starts with a physical inspection and diagnostic verification."
+                    eyebrow = "FOUR SERVICE PILLARS",
+                    title = "Select a Service Pillar",
+                    intro = "Serving Lang'ata, Karen, and Nairobi from Academy Road (MQ73+368) • Price Tier: $$."
                 )
 
                 Row(
@@ -120,25 +120,26 @@ fun ServicesScreen(
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Text(
-                            text = "PRICING & QUOTES",
+                            text = "PRICE TIER: $$ (COMPETITIVE SPECIALIST)",
                             style = MaterialTheme.typography.labelLarge,
                             color = SmkRed
                         )
                         Text(
-                            text = "Quotes are given after inspection. Chat on WhatsApp for an estimate.",
+                            text = "Mid-range specialist pricing with genuine parts & ex-Japan options.",
                             style = MaterialTheme.typography.titleLarge,
                             color = SmkWhite
                         )
                         Text(
-                            text = "Labour and parts depend on your exact Subaru chassis code and engine (EJ, FA, FB, or Diesel). Send us your car model and symptoms on WhatsApp for a ballpark range before dropping in.",
+                            text = "Send your chassis code (e.g. GC8, GG2, GH2, SF, SG, SH, BP5, BP9, BS9) on WhatsApp for a fast KES estimate or flat-bed recovery quote.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = SmkWhite75
                         )
                         SmkButton(
-                            text = "Chat on WhatsApp for Estimate",
+                            text = "WhatsApp Direct (+254 743 216 316)",
                             onClick = {
-                                SmkUtils.openWhatsApp(
+                                SmkUtils.openDirectWhatsAppLink(
                                     context,
+                                    data.site.directWhatsappUrl,
                                     data.site.whatsapp,
                                     "${data.site.greeting}, I'd like an estimate for Subaru service."
                                 )

@@ -35,11 +35,6 @@ object SmkUtils {
         return "KES $formatted"
     }
 
-    /**
-     * Validates and normalises Kenyan phone numbers:
-     * Accepts 07XXXXXXXX, 01XXXXXXXX, +2547XXXXXXXX, 2547XXXXXXXX, +2541XXXXXXXX, 2541XXXXXXXX.
-     * Returns normalised 254XXXXXXXXX or null if invalid.
-     */
     fun normalizeKenyanPhone(raw: String): String? {
         val cleaned = raw.replace(Regex("[\\s\\-()]"), "")
         return when {
@@ -58,12 +53,24 @@ object SmkUtils {
         return trimmed.isEmpty() ||
             trimmed.startsWith("https://", ignoreCase = true) ||
             trimmed.startsWith("slot://", ignoreCase = true) ||
-            trimmed.startsWith("local://", ignoreCase = true)
+            trimmed.startsWith("local://", ignoreCase = true) ||
+            trimmed.startsWith("data:image/", ignoreCase = true)
     }
 
     fun buildWhatsAppUrl(whatsappDigits: String, message: String): String {
         val cleanDigits = whatsappDigits.filter { it.isDigit() }.ifEmpty { "254743216316" }
         return "https://wa.me/$cleanDigits?text=${Uri.encode(message)}"
+    }
+
+    fun openDirectWhatsAppLink(context: Context, directUrl: String, fallbackDigits: String, message: String) {
+        val trimmed = directUrl.trim()
+        if (trimmed.startsWith("https://wa.me/", ignoreCase = true) && message.isBlank()) {
+            openExternalUrl(context, trimmed)
+        } else if (message.isNotBlank()) {
+            openWhatsApp(context, fallbackDigits, message)
+        } else {
+            openWhatsApp(context, fallbackDigits, "Hello Subaru Master Mechanics Kenya")
+        }
     }
 
     fun openWhatsApp(context: Context, whatsappDigits: String, message: String) {
@@ -111,7 +118,7 @@ object SmkUtils {
         val priceText = formatKes(product.price)
         val deepLink = "https://subarumechanics.co.ke/#/parts?product=${product.id}"
         return buildString {
-            appendLine("Hello Subaru Mechanics Kenya, I'm interested in this part:")
+            appendLine("Hello Subaru Master Mechanics Kenya, I'm interested in this part:")
             appendLine("• Part: ${product.name}")
             appendLine("• Category: $categoryName")
             appendLine("• Price: $priceText")
@@ -133,7 +140,7 @@ object SmkUtils {
     ): String {
         val carLine = listOf(model, year, plate.trim()).filter { it.isNotEmpty() }.joinToString(" ")
         return buildString {
-            appendLine("Hello Subaru Mechanics Kenya, I'd like to book a service.")
+            appendLine("Hello Subaru Master Mechanics Kenya, I'd like to book a service.")
             appendLine("Name: $name")
             appendLine("Phone: +$phoneNormalized")
             appendLine("Car: $carLine")
@@ -154,15 +161,18 @@ object SiteJsonCodec {
             put("tagline", data.site.tagline)
             put("logo", data.site.logo)
             put("phone", data.site.phone)
+            put("localPhone", data.site.localPhone)
             put("whatsapp", data.site.whatsapp)
+            put("directWhatsappUrl", data.site.directWhatsappUrl)
             put("email", data.site.email)
             put("location", data.site.location)
+            put("plusCode", data.site.plusCode)
+            put("priceTier", data.site.priceTier)
             put("mapEmbed", data.site.mapEmbed)
             put("greeting", data.site.greeting)
             put("allowSundayBooking", data.site.allowSundayBooking)
             put("seoTitle", data.site.seoTitle)
             put("seoDescription", data.site.seoDescription)
-            put("adminHash", data.site.adminHash)
             put("hours", JSONArray().apply {
                 data.site.hours.forEach { h ->
                     put(JSONObject().apply {
@@ -175,7 +185,9 @@ object SiteJsonCodec {
             })
             put("social", JSONObject().apply {
                 put("facebook", data.site.social.facebook)
+                put("facebookHandle", data.site.social.facebookHandle)
                 put("instagram", data.site.social.instagram)
+                put("instagramHandle", data.site.social.instagramHandle)
                 put("tiktok", data.site.social.tiktok)
                 put("x", data.site.social.x)
                 put("youtube", data.site.social.youtube)
@@ -357,23 +369,29 @@ object SiteJsonCodec {
         }
 
         val site = SiteConfig(
-            name = siteJson.optString("name", "Subaru Mechanics Kenya"),
+            name = siteJson.optString("name", "Subaru Master Mechanics Kenya"),
             tagline = siteJson.optString("tagline"),
             logo = safeUrlOrBlank(siteJson.optString("logo")),
             phone = siteJson.optString("phone", "+254 743 216 316"),
+            localPhone = siteJson.optString("localPhone", "0743 216 316"),
             whatsapp = siteJson.optString("whatsapp", "254743216316"),
-            email = siteJson.optString("email"),
-            location = siteJson.optString("location", "Nairobi, Kenya"),
+            directWhatsappUrl = safeUrlOrBlank(siteJson.optString("directWhatsappUrl", "https://wa.me/message/VW5URWVLQRQHC1")),
+            email = siteJson.optString("email", "subarumastermechanicskenya@gmail.com"),
+            location = siteJson.optString("location", "Academy Road, Lang'ata, Nairobi, Kenya"),
+            plusCode = siteJson.optString("plusCode", "MQ73+368, Academy Road, Nairobi"),
+            priceTier = siteJson.optString("priceTier", "$$ (Mid-range / competitive independent specialist)"),
             mapEmbed = safeUrlOrBlank(siteJson.optString("mapEmbed")),
-            greeting = siteJson.optString("greeting", "Hello Subaru Mechanics Kenya"),
+            greeting = siteJson.optString("greeting", "Hello Subaru Master Mechanics Kenya"),
             allowSundayBooking = siteJson.optBoolean("allowSundayBooking", false),
             seoTitle = siteJson.optString("seoTitle"),
             seoDescription = siteJson.optString("seoDescription"),
-            adminHash = siteJson.optString("adminHash").ifBlank { SmkUtils.sha256("subaru254") },
+            adminHash = "",
             hours = hours,
             social = SocialLinks(
                 facebook = safeUrlOrBlank(socialJson.optString("facebook")),
+                facebookHandle = socialJson.optString("facebookHandle", "@subarumastermechskenya"),
                 instagram = safeUrlOrBlank(socialJson.optString("instagram")),
+                instagramHandle = socialJson.optString("instagramHandle", "@subaru.master.mechanics.kenya"),
                 tiktok = safeUrlOrBlank(socialJson.optString("tiktok")),
                 x = safeUrlOrBlank(socialJson.optString("x")),
                 youtube = safeUrlOrBlank(socialJson.optString("youtube"))
@@ -393,7 +411,7 @@ object SiteJsonCodec {
         } else SUBARU_MODELS
 
         val about = AboutContent(
-            heading = aboutJson.optString("heading", "Dedicated to Every Subaru on Kenyan Roads"),
+            heading = aboutJson.optString("heading", "Lang'ata & Karen's Complete Subaru General Repair Garage"),
             story = aboutJson.optString("story"),
             mission = aboutJson.optString("mission"),
             vision = aboutJson.optString("vision"),
@@ -426,7 +444,7 @@ object SiteJsonCodec {
             ServiceItem(
                 id = o.optString("id", SmkUtils.newId("srv")),
                 slug = o.optString("slug"),
-                category = o.optString("category", "Maintenance"),
+                category = o.optString("category", "Routine Maintenance & Diagnostics"),
                 title = o.optString("title"),
                 summary = o.optString("summary"),
                 included = (0 until incArr.length()).map { incArr.getString(it) },
@@ -479,7 +497,7 @@ object SiteJsonCodec {
                 id = o.optString("id", SmkUtils.newId("rev")),
                 name = o.optString("name"),
                 car = o.optString("car"),
-                service = o.optString("service", "Full Service"),
+                service = o.optString("service", "Routine Maintenance & Diagnostics"),
                 rating = o.optInt("rating", 5).coerceIn(1, 5),
                 text = o.optString("text"),
                 date = o.optString("date"),
@@ -520,7 +538,7 @@ object SiteJsonCodec {
         }
 
         SiteData(
-            version = root.optInt("version", 1),
+            version = root.optInt("version", 2),
             site = site,
             about = about,
             slides = slides,

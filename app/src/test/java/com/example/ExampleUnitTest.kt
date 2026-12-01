@@ -22,8 +22,16 @@ class ExampleUnitTest {
     val seed = SeedData.create()
     assertEquals(18, seed.products.size)
     assertEquals(8, seed.categories.size)
-    assertEquals(10, seed.services.size)
+    assertEquals(11, seed.services.size)
     assertEquals(8, seed.faq.size)
-    assertEquals(SmkUtils.sha256("subaru254"), seed.site.adminHash)
+    assertEquals("Subaru Master Mechanics Kenya", seed.site.name)
+    assertEquals("MQ73+368, Academy Road, Nairobi", seed.site.plusCode)
+    assertEquals("https://wa.me/message/VW5URWVLQRQHC1", seed.site.directWhatsappUrl)
+    assertEquals(SmkUtils.sha256("@Kisumu2010"), SeedData.DEFAULT_ADMIN_HASH)
+    assertEquals("", seed.site.adminHash)
+
+    val firstProduct = seed.products.first()
+    val whatsappMsg = SmkUtils.buildProductWhatsAppMessage(firstProduct, "Engine & Cooling")
+    assertTrue(whatsappMsg.contains(firstProduct.name))
   }
 }

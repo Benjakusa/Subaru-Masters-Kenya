@@ -111,13 +111,14 @@ fun SmkTopBar(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "${site.location}  •  Mon–Sat 8:00 AM – 6:00 PM",
+                text = "Academy Rd, Lang'ata (MQ73+368)  •  Mon–Sat 8–6",
                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
                 color = SmkWhite75,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
+            Spacer(Modifier.width(8.dp))
             Text(
                 text = site.phone,
                 style = MaterialTheme.typography.labelSmall,
@@ -204,7 +205,7 @@ fun SmkTopBar(
                     }
                     Column {
                         Text(
-                            text = "SUBARU",
+                            text = "SUBARU MASTER",
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontWeight = FontWeight.Bold,
                                 lineHeight = 17.sp
@@ -362,9 +363,12 @@ fun SmkNavigationRail(
 fun SmkDrawerContent(
     currentPage: AppPage,
     site: SiteConfig,
+    userEmail: String,
     onNavigate: (AppPage) -> Unit,
+    onSignOut: () -> Unit,
     onClose: () -> Unit
 ) {
+    val context = LocalContext.current
     val menuItems = listOf(
         Triple(AppPage.HOME, Icons.Filled.Home, "Home"),
         Triple(AppPage.ABOUT, Icons.Filled.Info, "About Us"),
@@ -395,12 +399,12 @@ fun SmkDrawerContent(
                 ) {
                     Column {
                         Text(
-                            text = "SUBARU MECHANICS",
+                            text = "SUBARU MASTER",
                             style = MaterialTheme.typography.titleLarge,
                             color = SmkWhite
                         )
                         Text(
-                            text = "KENYA",
+                            text = "MECHANICS KENYA",
                             style = MaterialTheme.typography.labelLarge,
                             color = SmkRed
                         )
@@ -410,7 +414,7 @@ fun SmkDrawerContent(
                     }
                 }
                 Box(modifier = Modifier.width(48.dp).height(4.dp).background(SmkRed))
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(10.dp))
 
                 menuItems.forEach { (page, icon, title) ->
                     val selected = currentPage == page
@@ -438,12 +442,34 @@ fun SmkDrawerContent(
                 }
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "${site.phone}\n${site.location}",
+                    text = "${site.phone} (${site.localPhone})\n${site.location}\nPlus Code: ${site.plusCode}",
                     style = MaterialTheme.typography.bodySmall,
                     color = SmkWhite75
                 )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (site.social.facebook.isNotBlank()) {
+                        Text(
+                            text = "FB: ${site.social.facebookHandle}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = SmkRed,
+                            modifier = Modifier.clickable {
+                                SmkUtils.openExternalUrl(context, site.social.facebook)
+                            }
+                        )
+                    }
+                    if (site.social.instagram.isNotBlank()) {
+                        Text(
+                            text = "IG: ${site.social.instagramHandle}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = SmkWhite90,
+                            modifier = Modifier.clickable {
+                                SmkUtils.openExternalUrl(context, site.social.instagram)
+                            }
+                        )
+                    }
+                }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -469,6 +495,37 @@ fun SmkDrawerContent(
                         tint = SmkRed,
                         modifier = Modifier.size(16.dp)
                     )
+                }
+                if (userEmail.isNotBlank()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 44.dp)
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(SmkWhite12)
+                            .clickable {
+                                onClose()
+                                onSignOut()
+                            }
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = userEmail,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = SmkWhite75,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = "SIGN OUT",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = SmkRed
+                        )
+                    }
                 }
             }
         }
@@ -653,7 +710,7 @@ fun SmkFooter(
                         color = SmkRed
                     )
                     Text(
-                        text = site.phone,
+                        text = "${site.phone} / ${site.localPhone}",
                         style = MaterialTheme.typography.bodyMedium,
                         color = SmkWhite,
                         modifier = Modifier.clickable { SmkUtils.dialPhone(context, site.phone) }
@@ -664,15 +721,40 @@ fun SmkFooter(
                         color = SmkWhite75
                     )
                     Text(
-                        text = "Mon–Sat: 8:00 AM – 6:00 PM",
+                        text = "Plus Code: ${site.plusCode}",
                         style = MaterialTheme.typography.bodySmall,
                         color = SmkWhite75
+                    )
+                    Text(
+                        text = "Tier: ${site.priceTier}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = SmkRed
                     )
                     Text(
                         text = site.email,
                         style = MaterialTheme.typography.bodySmall,
                         color = SmkWhite75
                     )
+                    if (site.social.facebook.isNotBlank()) {
+                        Text(
+                            text = "Facebook: ${site.social.facebookHandle}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = SmkWhite90,
+                            modifier = Modifier.clickable {
+                                SmkUtils.openExternalUrl(context, site.social.facebook)
+                            }
+                        )
+                    }
+                    if (site.social.instagram.isNotBlank()) {
+                        Text(
+                            text = "Instagram: ${site.social.instagramHandle}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = SmkWhite90,
+                            modifier = Modifier.clickable {
+                                SmkUtils.openExternalUrl(context, site.social.instagram)
+                            }
+                        )
+                    }
                 }
             }
 
@@ -808,7 +890,7 @@ fun ImageCreditsDialog(onDismiss: () -> Unit) {
                 SmkSectionHeader(
                     eyebrow = "VISUAL ASSETS",
                     title = "Image Credits",
-                    intro = "Placeholder workshop and parts photography bundled in this app are bespoke editorial renders for Subaru Mechanics Kenya. Replace them anytime with real workshop photos via Admin Studio."
+                    intro = "Placeholder workshop and parts photography bundled in this app are editorial renders for Subaru Master Mechanics Kenya. Photos uploaded by the workshop admin sync globally via Cloud Firestore."
                 )
                 SmkButton(
                     text = "Close",

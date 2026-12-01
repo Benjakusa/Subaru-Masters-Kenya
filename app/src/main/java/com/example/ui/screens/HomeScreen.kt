@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -108,9 +109,9 @@ fun HomeScreen(
                 verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
                 SmkSectionHeader(
-                    eyebrow = "WHAT WE DO",
-                    title = "Specialist Subaru Services",
-                    intro = "From 5,000 km oil changes to Lineartronic CVT and turbo engine rebuilds."
+                    eyebrow = "FOUR SERVICE PILLARS",
+                    title = "Mechanical, Electrical & Bodywork",
+                    intro = "Routine maintenance & GH2 kits, engine & CVT specialists, suspension & hydraulic steering, plus electrical & spray painting."
                 )
 
                 publishedServices.chunked(2).forEach { rowItems ->
@@ -155,9 +156,9 @@ fun HomeScreen(
                 verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
                 SmkSectionHeader(
-                    eyebrow = "SPARE PARTS COUNTER",
+                    eyebrow = "GENUINE & EX-JAPAN SPARES",
                     title = "Featured Subaru Parts",
-                    intro = "Stocked in Nairobi for Impreza, Forester, Outback, Legacy, XV, WRX/STI, and Levorg."
+                    intro = "Genuine parts and low-mileage ex-Japan engines & gearboxes with delivery across Kenya and East Africa."
                 )
 
                 featuredParts.chunked(2).forEach { rowItems ->
@@ -285,7 +286,7 @@ private fun HeroSliderSection(
                             .padding(horizontal = 10.dp, vertical = 4.dp)
                     ) {
                         Text(
-                            text = "SLIDE ${idx + 1} OF ${slides.size}  •  NAIROBI, KENYA",
+                            text = "SLIDE ${idx + 1} OF ${slides.size}  •  ACADEMY RD, LANG'ATA",
                             style = MaterialTheme.typography.labelSmall,
                             color = SmkWhite
                         )
@@ -392,10 +393,10 @@ private fun HeroSliderSection(
 @Composable
 private fun HighlightStripSection(modifier: Modifier = Modifier) {
     val highlights = listOf(
-        Triple(Icons.Filled.Verified, "Genuine Parts", "OEM & vetted Japanese parts"),
-        Triple(Icons.Filled.Engineering, "Experienced Techs", "Dedicated Boxer & AWD team"),
-        Triple(Icons.Filled.Memory, "Proper Diagnostics", "Live ECU, TCU & boost scans"),
-        Triple(Icons.Filled.ReceiptLong, "Fair Pricing", "Upfront KES WhatsApp quotes")
+        Triple(Icons.Filled.Verified, "Genuine & Ex-Japan", "Genuine parts & tested units"),
+        Triple(Icons.Filled.Engineering, "Experienced Crew", "Mechanical, electrical & body"),
+        Triple(Icons.Filled.LocalShipping, "East Africa Delivery", "Kenya & regional dispatch"),
+        Triple(Icons.AutoMirrored.Filled.ReceiptLong, "Mid-Range $$ Tier", "Competitive specialist quotes")
     )
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         highlights.chunked(2).forEach { pair ->
@@ -479,14 +480,14 @@ private fun AboutTeaserSection(
 
         SmkSectionHeader(
             eyebrow = "ABOUT OUR GARAGE",
-            title = "Nairobi's Dedicated Subaru Workshop",
-            intro = "Boxer engines, Symmetrical AWD drivetrains, and Lineartronic CVTs demand specialist tools and Kenyan road experience."
+            title = "Subaru Master Mechanics Kenya",
+            intro = "Academy Road, Lang'ata (serving Lang'ata & Karen): performance and reliability based on genuine parts and professional workmanship."
         )
 
         val bullets = listOf(
-            "Model-specific diagnostics for Impreza, Forester, Outback, Legacy, XV, WRX/STI & Levorg",
-            "Inspection photos and clear KES quotes sent to your WhatsApp before work begins",
-            "On-site spare parts counter with countrywide parcel dispatch"
+            "Impreza (GC8, GG2, GH2, 22B), Forester (SF, SG, SH) & Legacy/Outback (BP5, BP9, BS9)",
+            "Full mechanical, auto-electrical, accident panel beating, spray painting & polishing",
+            "Genuine spares & low-mileage ex-Japan engines/gearboxes delivered across East Africa"
         )
         bullets.forEach { item ->
             Row(

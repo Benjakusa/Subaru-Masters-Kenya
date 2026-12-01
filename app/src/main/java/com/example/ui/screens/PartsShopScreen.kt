@@ -90,7 +90,14 @@ fun PartsShopScreen(
                     p.models.any { it.lowercase().contains(q) }
                 val matchesCat = filterState.categoryId == null || p.categoryId == filterState.categoryId
                 val matchesModels = filterState.selectedModels.isEmpty() ||
-                    filterState.selectedModels.any { m -> p.models.contains(m) }
+                    filterState.selectedModels.any { selected ->
+                        val selectedBase = selected.substringBefore(" (").trim().lowercase()
+                        p.models.any { pm ->
+                            pm.equals(selected, ignoreCase = true) ||
+                                pm.lowercase().contains(selectedBase) ||
+                                selected.lowercase().contains(pm.lowercase())
+                        }
+                    }
                 val matchesPrice = p.price == null || p.price <= filterState.maxPriceKes
                 val matchesStock = !filterState.inStockOnly || p.stock
                 matchesQuery && matchesCat && matchesModels && matchesPrice && matchesStock
@@ -119,7 +126,7 @@ fun PartsShopScreen(
         filterState.categoryId != null ||
         filterState.selectedModels.isNotEmpty() ||
         filterState.inStockOnly ||
-        filterState.maxPriceKes < 120_000
+        filterState.maxPriceKes < 250_000
 
     LazyColumn(
         state = listState,
@@ -129,9 +136,9 @@ fun PartsShopScreen(
     ) {
         item {
             SmkPageBanner(
-                title = "Subaru Spare Parts",
+                title = "Genuine & Ex-Japan Parts",
                 breadcrumb = "Parts Shop",
-                subtitle = "Filter by category, Subaru model, or price in KES and order straight via WhatsApp.",
+                subtitle = "Genuine parts, GH2 service kits & low-mileage ex-Japan engines/gearboxes — delivered across Kenya & East Africa.",
                 imageSlot = "slot://hero_parts"
             )
         }
@@ -421,7 +428,7 @@ fun PartsShopScreen(
                     Slider(
                         value = filterState.maxPriceKes.toFloat(),
                         onValueChange = { onMaxPriceChange(it.toInt()) },
-                        valueRange = 5_000f..120_000f,
+                        valueRange = 5_000f..250_000f,
                         colors = SliderDefaults.colors(
                             thumbColor = SmkRed,
                             activeTrackColor = SmkRed,

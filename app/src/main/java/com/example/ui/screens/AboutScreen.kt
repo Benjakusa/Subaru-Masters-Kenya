@@ -42,9 +42,9 @@ fun AboutScreen(
     ) {
         item {
             SmkPageBanner(
-                title = "About Subaru Mechanics Kenya",
+                title = "Subaru Master Mechanics Kenya",
                 breadcrumb = "About",
-                subtitle = "Independent Subaru specialists built around Boxer engines, Symmetrical AWD, and honest Nairobi service.",
+                subtitle = "Mechanical, electrical & bodywork specialists on Academy Rd, Lang'ata (serving Lang'ata & Karen) • Price tier: $$",
                 imageSlot = "slot://workshop_bay"
             )
         }
@@ -177,12 +177,12 @@ fun AboutScreen(
         // Why Subaru owners choose us (6-item checklist)
         item {
             val reasons = listOf(
-                "Dedicated Boxer EJ, FA, and FB engine knowledge",
-                "Correct Lineartronic CVT & Symmetrical AWD differential fluids",
-                "Same-day inspection reports sent directly to WhatsApp",
-                "In-house spare parts counter saving wait time",
-                "Road-test verification before every handover",
-                "Honest advice on what needs fixing now vs next service"
+                "Dedicated Subaru general repair garage: mechanical, electrical & body works",
+                "Genuine parts + low-mileage ex-Japan engines & gearboxes with East Africa delivery",
+                "Flat-bed recovery through to full engine swap & running restoration",
+                "Electric-to-hydraulic steering conversions & precision brake rotor skimming",
+                "Full accident panel beating, colour-matched spray painting, buffing & polishing",
+                "Competitive mid-range ($$) specialist quotes sent directly to your WhatsApp"
             )
             Column(
                 modifier = Modifier
@@ -294,8 +294,9 @@ fun AboutScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 SmkSectionHeader(
-                    eyebrow = "LINEUP COVERAGE",
-                    title = "Subaru Models We Service"
+                    eyebrow = "CHASSIS & MODEL COVERAGE",
+                    title = "Subaru Models We Service",
+                    intro = "Highlighting Impreza (GC8, GG2, GH2, 22B), Forester (SF, SG, SH), Legacy & Outback (BP5, BP9, BS9) & more."
                 )
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),

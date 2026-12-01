@@ -21,6 +21,7 @@ import com.example.model.*
 import com.example.ui.components.*
 import com.example.ui.theme.*
 import com.example.utils.SmkUtils
+import com.example.viewmodel.CloudStreamState
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -31,7 +32,9 @@ import java.util.Locale
 fun ContactBookingScreen(
     data: SiteData,
     preselectedService: String?,
+    userBookingsState: CloudStreamState<List<BookingRecord>>,
     listState: LazyListState,
+    onSaveBooking: (BookingRecord) -> Unit,
     onClearPreselectedService: () -> Unit,
     onNavigate: (AppPage) -> Unit,
     onOpenCredits: () -> Unit
@@ -272,6 +275,19 @@ fun ContactBookingScreen(
                                 }
                                 if (valid && normPhone != null) {
                                     val finalModel = if (selectedModel == "Other") customModel.trim() else selectedModel
+                                    onSaveBooking(
+                                        BookingRecord(
+                                            fullName = fullName.trim(),
+                                            phone = "+$normPhone",
+                                            carModel = finalModel,
+                                            carYear = selectedYear,
+                                            plate = plate.trim(),
+                                            service = selectedService,
+                                            preferredDate = preferredDateText,
+                                            timeSlot = timeSlot,
+                                            notes = notes.trim()
+                                        )
+                                    )
                                     val msg = SmkUtils.buildBookingWhatsAppMessage(
                                         name = fullName.trim(),
                                         phoneNormalized = normPhone,
@@ -314,6 +330,53 @@ fun ContactBookingScreen(
                         }
                     }
                 }
+                // Customer's Saved Cloud Bookings
+                when (userBookingsState) {
+                    is CloudStreamState.Success -> {
+                        val bookings = userBookingsState.data
+                        if (bookings.isNotEmpty()) {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text(
+                                    text = "YOUR SAVED BOOKINGS (${bookings.size})",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = SmkBlack
+                                )
+                                bookings.forEach { b ->
+                                    SmkCard(elevation = 8.dp, modifier = Modifier.fillMaxWidth()) {
+                                        Column(
+                                            modifier = Modifier.padding(14.dp),
+                                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            Text(
+                                                text = b.service.uppercase(),
+                                                style = MaterialTheme.typography.labelLarge,
+                                                color = SmkRed
+                                            )
+                                            Text(
+                                                text = "${b.carModel} (${b.carYear}) ${if (b.plate.isNotBlank()) "• ${b.plate}" else ""}",
+                                                style = MaterialTheme.typography.titleMedium,
+                                                color = SmkBlack
+                                            )
+                                            Text(
+                                                text = "${b.preferredDate} • ${b.timeSlot}",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = SmkBlack70
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    is CloudStreamState.Error -> {
+                        Text(
+                            text = "Could not load saved booking history: ${userBookingsState.message}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = SmkRed
+                        )
+                    }
+                    CloudStreamState.Loading -> Unit
+                }
             }
         }
 
@@ -345,8 +408,38 @@ fun ContactBookingScreen(
                         }
                         Column {
                             Text("PHONE & WHATSAPP", style = MaterialTheme.typography.labelSmall, color = SmkRed)
-                            Text(data.site.phone, style = MaterialTheme.typography.titleMedium, color = SmkBlack)
+                            Text("${data.site.phone} / ${data.site.localPhone}", style = MaterialTheme.typography.titleMedium, color = SmkBlack)
                             Text(data.site.email, style = MaterialTheme.typography.bodySmall, color = SmkBlack70)
+                        }
+                    }
+                }
+
+                SmkCard(
+                    elevation = 10.dp,
+                    onClick = {
+                        SmkUtils.openDirectWhatsAppLink(
+                            context,
+                            data.site.directWhatsappUrl,
+                            data.site.whatsapp,
+                            ""
+                        )
+                    }
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier.size(44.dp).clip(RoundedCornerShape(4.dp)).background(SmkRed),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            WhatsAppVectorIcon(tint = SmkWhite, modifier = Modifier.size(22.dp))
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("DIRECT WHATSAPP DESK", style = MaterialTheme.typography.labelSmall, color = SmkRed)
+                            Text("Chat on Official WhatsApp Business", style = MaterialTheme.typography.titleMedium, color = SmkBlack)
+                            Text("Price Tier: ${data.site.priceTier}", style = MaterialTheme.typography.bodySmall, color = SmkBlack70)
                         }
                     }
                 }
@@ -368,10 +461,47 @@ fun ContactBookingScreen(
                             Icon(Icons.Filled.LocationOn, contentDescription = null, tint = SmkWhite)
                         }
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("LOCATION", style = MaterialTheme.typography.labelSmall, color = SmkRed)
+                            Text("LOCATION & PLUS CODE", style = MaterialTheme.typography.labelSmall, color = SmkRed)
                             Text(data.site.location, style = MaterialTheme.typography.titleMedium, color = SmkBlack)
-                            Text("Tap to open directions in Google Maps", style = MaterialTheme.typography.bodySmall, color = SmkBlack70)
+                            Text("Plus Code: ${data.site.plusCode} • Tap for Maps", style = MaterialTheme.typography.bodySmall, color = SmkBlack70)
                         }
+                    }
+                }
+
+                SmkCard(elevation = 10.dp, modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text("FOLLOW US ONLINE", style = MaterialTheme.typography.labelSmall, color = SmkRed)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            if (data.site.social.facebook.isNotBlank()) {
+                                SmkButton(
+                                    text = "Facebook",
+                                    onClick = { SmkUtils.openExternalUrl(context, data.site.social.facebook) },
+                                    variant = SmkButtonVariant.DARK_BLACK,
+                                    compact = true,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                            if (data.site.social.instagram.isNotBlank()) {
+                                SmkButton(
+                                    text = "Instagram",
+                                    onClick = { SmkUtils.openExternalUrl(context, data.site.social.instagram) },
+                                    variant = SmkButtonVariant.PRIMARY_RED,
+                                    compact = true,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+                        Text(
+                            text = "FB: ${data.site.social.facebookHandle}  •  IG: ${data.site.social.instagramHandle}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = SmkBlack70
+                        )
                     }
                 }
 

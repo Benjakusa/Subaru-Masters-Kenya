@@ -1,6 +1,7 @@
 package com.example.ui.components
 
 import android.graphics.BitmapFactory
+import android.util.Base64
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -50,6 +51,8 @@ import com.example.ui.theme.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
 
 /**
  * Shadow-only elevation modifier (zero borders, zero outlines).
@@ -486,15 +489,47 @@ fun SmkStockImage(
 
     var localBitmap by remember(imageSlotOrPath) { mutableStateOf<ImageBitmap?>(null) }
     LaunchedEffect(imageSlotOrPath) {
-        localBitmap = if (imageSlotOrPath.startsWith("local://")) {
-            withContext(Dispatchers.IO) {
-                val path = imageSlotOrPath.removePrefix("local://")
-                val file = File(path)
-                if (file.exists()) {
-                    BitmapFactory.decodeFile(file.absolutePath)?.asImageBitmap()
-                } else null
+        val trimmed = imageSlotOrPath.trim()
+        localBitmap = when {
+            trimmed.startsWith("local://") -> withContext(Dispatchers.IO) {
+                runCatching {
+                    val file = File(trimmed.removePrefix("local://"))
+                    if (file.exists()) BitmapFactory.decodeFile(file.absolutePath)?.asImageBitmap() else null
+                }.getOrNull()
             }
-        } else null
+            trimmed.startsWith("data:image/", ignoreCase = true) -> withContext(Dispatchers.IO) {
+                runCatching {
+                    val commaIdx = trimmed.indexOf(',')
+                    if (commaIdx >= 0) {
+                        val b64 = trimmed.substring(commaIdx + 1)
+                        val bytes = Base64.decode(b64, Base64.DEFAULT)
+                        BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
+                    } else null
+                }.getOrNull()
+            }
+            trimmed.startsWith("https://", ignoreCase = true) -> withContext(Dispatchers.IO) {
+                runCatching {
+                    val conn = (URL(trimmed).openConnection() as HttpURLConnection).apply {
+                        connectTimeout = 5000
+                        readTimeout = 5000
+                        instanceFollowRedirects = true
+                    }
+                    try {
+                        if (conn.responseCode in 200..299) {
+                            conn.inputStream.use { stream ->
+                                val bytes = stream.readBytes()
+                                if (bytes.size <= 3 * 1024 * 1024) {
+                                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
+                                } else null
+                            }
+                        } else null
+                    } finally {
+                        conn.disconnect()
+                    }
+                }.getOrNull()
+            }
+            else -> null
+        }
     }
 
     val colorFilter = remember(duotoneTint) {
