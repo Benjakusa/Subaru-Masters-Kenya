@@ -1,23 +1,45 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSite } from '../context/SiteContext';
 import { formatKes } from '../utils/helpers';
 import { SUBARU_MODELS } from '../data/seedData';
+import { FloatingInput } from '../components/FloatingInput';
+import { Icon } from '../components/Icon';
+import { useModalFocusTrap } from '../utils/springSystem';
 
-function ImageUploadField({ value, onChange, label = "Image URL / Upload Image" }) {
+function ToggleSwitch({ checked, onChange, label }) {
   return (
-    <div>
-      <label style={{ fontSize: '12px', fontFamily: 'var(--font-heading)', display: 'block', marginBottom: '6px' }}>{label}</label>
-      <div style={{ display: 'flex', gap: '8px', marginBottom: '8px' }}>
-        <input
-          type="text"
-          value={value || ''}
-          onChange={e => onChange(e.target.value)}
-          placeholder="https://... or upload from device"
-          style={{ flex: 1, padding: '10px', background: 'var(--black-05)', borderRadius: '4px', fontSize: '13px' }}
-        />
-        <label style={{ background: 'var(--black)', color: 'var(--white)', padding: '10px 14px', borderRadius: '4px', fontSize: '12px', cursor: 'pointer', display: 'flex', alignItems: 'center', whiteSpace: 'nowrap' }}>
-          Upload File
+    <label className="spring-switch-wrap">
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        aria-label={label}
+        className="spring-switch"
+        onClick={() => onChange(!checked)}
+      />
+      <span style={{ fontSize: 'var(--font-sm)', fontWeight: 500 }}>{label}</span>
+    </label>
+  );
+}
+
+function ImageUploadField({ value, onChange, label = 'Image URL / Upload Image' }) {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'stretch' }}>
+        <div style={{ flex: '1 1 200px', minWidth: 0 }}>
+          <FloatingInput
+            label={label}
+            value={value || ''}
+            onChange={e => onChange(e.target.value)}
+            placeholder="https://... or upload from device"
+          />
+        </div>
+        <label
+          className="btn btn-secondary btn-sm"
+          style={{ alignSelf: 'center', minHeight: '46px', whiteSpace: 'nowrap' }}
+        >
+          <span>Upload File</span>
           <input
             type="file"
             accept="image/*"
@@ -26,7 +48,7 @@ function ImageUploadField({ value, onChange, label = "Image URL / Upload Image" 
               const file = e.target.files[0];
               if (file) {
                 const reader = new FileReader();
-                reader.onload = (ev) => {
+                reader.onload = ev => {
                   onChange(ev.target.result);
                 };
                 reader.readAsDataURL(file);
@@ -36,8 +58,8 @@ function ImageUploadField({ value, onChange, label = "Image URL / Upload Image" 
         </label>
       </div>
       {value && (
-        <div style={{ width: '90px', height: '60px', borderRadius: '4px', overflow: 'hidden', background: 'var(--black-05)', border: '1px solid var(--black-12)' }}>
-          <img src={value} alt="Preview" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+        <div style={{ width: '90px', height: '60px', borderRadius: 'var(--radius-sm)', overflow: 'hidden', background: 'var(--black-05)', border: '1px solid var(--black-15)' }}>
+          <img src={value} alt="Preview" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
         </div>
       )}
     </div>
@@ -45,9 +67,19 @@ function ImageUploadField({ value, onChange, label = "Image URL / Upload Image" 
 }
 
 export function Admin() {
-  const { siteData, isAdminAuthenticated, verifyAdminPassword, logoutAdmin, exportDataJson, importDataJson, dispatch, showToast } = useSite();
+  const {
+    siteData,
+    isAdminAuthenticated,
+    verifyAdminPassword,
+    logoutAdmin,
+    exportDataJson,
+    importDataJson,
+    dispatch,
+    showToast
+  } = useSite();
   const navigate = useNavigate();
   const [passwordInput, setPasswordInput] = useState('');
+  const [loginError, setLoginError] = useState('');
   const [activeTab, setActiveTab] = useState('products');
 
   // Editor states
@@ -56,44 +88,48 @@ export function Admin() {
   const [editSlide, setEditSlide] = useState(null);
   const [importJsonText, setimportJsonText] = useState('');
 
+  const productModalRef = useRef(null);
+  const categoryModalRef = useRef(null);
+  const slideModalRef = useRef(null);
+
+  useModalFocusTrap(Boolean(editProduct), () => setEditProduct(null), productModalRef);
+  useModalFocusTrap(Boolean(editCategory), () => setEditCategory(null), categoryModalRef);
+  useModalFocusTrap(Boolean(editSlide), () => setEditSlide(null), slideModalRef);
+
   if (!isAdminAuthenticated) {
+    const handleLoginSubmit = e => {
+      e.preventDefault();
+      const authenticated = verifyAdminPassword(passwordInput);
+      if (!authenticated) {
+        setLoginError('Wrong password');
+      } else {
+        setLoginError('');
+      }
+    };
+
     return (
-      <div style={{ minHeight: '80vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--black)', padding: '20px' }}>
-        <div style={{ background: 'var(--white)', width: '100%', maxWidth: '440px', padding: '40px', borderRadius: '8px', boxShadow: 'var(--sh-lg)' }}>
-          <h2 style={{ fontSize: '28px', marginBottom: '8px' }}>Admin Studio Sign In</h2>
-          <p style={{ color: 'var(--black-70)', fontSize: '14px', marginBottom: '24px' }}>
-            Enter admin password (<code style={{ color: 'var(--red)', fontWeight: 700 }}>@Kisumu2010</code>) to manage hero slides, products, pricing, and site content.
-          </p>
-          <form onSubmit={e => { e.preventDefault(); verifyAdminPassword(passwordInput); }} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <input
+      <div className="admin-login-screen">
+        <div className="admin-login-card hero-headline">
+          <h2 className="admin-login-title">Welcome Back</h2>
+          <form onSubmit={handleLoginSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <FloatingInput
+              label="Password"
               type="password"
-              placeholder="Admin Password"
+              hasError={Boolean(loginError)}
               value={passwordInput}
-              onChange={e => setPasswordInput(e.target.value)}
-              style={{ width: '100%', padding: '12px 16px', background: 'var(--black-05)', borderRadius: '4px', fontSize: '15px' }}
-            />
-            <button
-              type="submit"
-              style={{
-                background: 'var(--red)',
-                color: 'var(--white)',
-                padding: '14px',
-                borderRadius: '4px',
-                fontFamily: 'var(--font-heading)',
-                fontSize: '15px',
-                fontWeight: 600,
-                boxShadow: 'var(--sh-red)',
-                cursor: 'pointer'
+              onChange={e => {
+                setPasswordInput(e.target.value);
+                if (loginError) setLoginError('');
               }}
-            >
-              UNLOCK ADMIN STUDIO
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('/')}
-              style={{ background: 'transparent', color: 'var(--black)', fontSize: '14px', cursor: 'pointer', textAlign: 'center' }}
-            >
-              ← Back to Public Site
+              autoComplete="current-password"
+            />
+            {loginError && (
+              <p className="admin-login-error" role="alert">
+                {loginError}
+              </p>
+            )}
+            <button type="submit" className="btn btn-primary btn-block">
+              Login
             </button>
           </form>
         </div>
@@ -101,25 +137,52 @@ export function Admin() {
     );
   }
 
-  const site = siteData.site;
-
   return (
-    <div style={{ background: 'var(--black-05)', minHeight: '100vh', paddingBottom: '80px' }}>
+    <div style={{ background: 'var(--black-05)', minHeight: '100vh', paddingBottom: 'clamp(40px, 6vw, 80px)' }}>
       {/* Admin Header */}
-      <div style={{ background: 'var(--black)', color: 'var(--white)', padding: '20px 30px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', boxShadow: 'var(--sh-md)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-          <button onClick={() => navigate('/')} style={{ color: 'var(--white-75)', fontSize: '14px', cursor: 'pointer' }}>← Site</button>
-          <h1 style={{ fontSize: '22px', color: 'var(--white)' }}>SMK Admin Studio</h1>
-        </div>
-        <div style={{ display: 'flex', gap: '12px' }}>
-          <button onClick={exportDataJson} style={{ background: 'var(--red)', color: 'var(--white)', padding: '8px 16px', borderRadius: '4px', fontSize: '13px', fontFamily: 'var(--font-heading)', cursor: 'pointer' }}>Export JSON</button>
-          <button onClick={logoutAdmin} style={{ background: 'rgba(255,255,255,0.1)', color: 'var(--white)', padding: '8px 16px', borderRadius: '4px', fontSize: '13px', fontFamily: 'var(--font-heading)', cursor: 'pointer' }}>Lock Admin</button>
+      <div style={{ background: 'var(--black)', color: 'var(--white)', boxShadow: 'var(--sh-md)' }}>
+        <div
+          className="container"
+          style={{
+            paddingBlock: '16px',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: '12px',
+            flexWrap: 'wrap'
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              onClick={() => navigate('/')}
+              className="btn btn-sm"
+              style={{ background: 'rgba(255,255,255,0.1)', color: 'var(--white)' }}
+            >
+              <Icon name="arrowLeft" size={16} />
+              <span>Site</span>
+            </button>
+            <h1 style={{ fontSize: 'var(--font-h3)', color: 'var(--white)', marginBottom: 0 }}>SMK Admin Studio</h1>
+          </div>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            <button type="button" onClick={exportDataJson} className="btn btn-primary btn-sm">
+              Export JSON
+            </button>
+            <button
+              type="button"
+              onClick={logoutAdmin}
+              className="btn btn-sm"
+              style={{ background: 'rgba(255,255,255,0.12)', color: 'var(--white)' }}
+            >
+              Lock Admin
+            </button>
+          </div>
         </div>
       </div>
 
-      <div style={{ maxWidth: '1280px', margin: '40px auto 0', padding: '0 20px' }}>
+      <div className="container" style={{ marginTop: 'clamp(20px, 4vw, 36px)' }}>
         {/* Navigation Tabs */}
-        <div style={{ display: 'flex', gap: '10px', overflowX: 'auto', marginBottom: '30px', paddingBottom: '10px' }}>
+        <div role="tablist" aria-label="Admin sections" style={{ display: 'flex', gap: '8px', overflowX: 'auto', marginBottom: '24px', paddingBlock: '6px' }}>
           {[
             { id: 'products', label: `Products (${siteData.products.length})` },
             { id: 'categories', label: `Categories (${siteData.categories.length})` },
@@ -130,53 +193,89 @@ export function Admin() {
           ].map(tab => (
             <button
               key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === tab.id}
               onClick={() => setActiveTab(tab.id)}
-              style={{
-                background: activeTab === tab.id ? 'var(--red)' : 'var(--white)',
-                color: activeTab === tab.id ? 'var(--white)' : 'var(--black)',
-                padding: '10px 20px',
-                borderRadius: '4px',
-                fontFamily: 'var(--font-heading)',
-                fontSize: '14px',
-                fontWeight: 600,
-                cursor: 'pointer',
-                boxShadow: 'var(--sh-sm)',
-                whiteSpace: 'nowrap'
-              }}
+              className={`tab ${activeTab === tab.id ? 'is-selected' : ''}`}
+              style={{ whiteSpace: 'nowrap', flexShrink: 0 }}
             >
-              {tab.label.toUpperCase()}
+              {tab.label}
             </button>
           ))}
         </div>
 
         {/* Tab Content: Products */}
         {activeTab === 'products' && (
-          <div style={{ background: 'var(--white)', borderRadius: '8px', boxShadow: 'var(--sh-md)', padding: '30px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
-              <h2 style={{ fontSize: '24px' }}>Spare Parts Catalog</h2>
+          <div className="card-padded">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '20px' }}>
+              <h2 style={{ marginBottom: 0 }}>Spare Parts Catalog</h2>
               <button
-                onClick={() => setEditProduct({ id: `prod_${Date.now()}`, name: '', categoryId: siteData.categories[0]?.id || '', price: 5000, stock: true, models: [SUBARU_MODELS[0]], partNumber: '', summary: '', description: '', images: ['https://images.unsplash.com/photo-1486006920555-c77dce18193b?auto=format&fit=crop&w=600&q=80'], featured: true, published: true, created: Date.now() })}
-                style={{ background: 'var(--red)', color: 'var(--white)', padding: '10px 20px', borderRadius: '4px', fontFamily: 'var(--font-heading)', fontSize: '13px', cursor: 'pointer' }}
+                type="button"
+                onClick={() =>
+                  setEditProduct({
+                    id: `prod_${Date.now()}`,
+                    name: '',
+                    categoryId: siteData.categories[0]?.id || '',
+                    price: 5000,
+                    stock: true,
+                    models: [SUBARU_MODELS[0]],
+                    partNumber: '',
+                    summary: '',
+                    description: '',
+                    images: ['https://images.unsplash.com/photo-1486006920555-c77dce18193b?auto=format&fit=crop&w=600&q=80'],
+                    featured: true,
+                    published: true,
+                    created: Date.now()
+                  })
+                }
+                className="btn btn-primary btn-sm"
               >
-                + Add New Spare Part
+                <Icon name="plus" size={16} />
+                <span>Add New Spare Part</span>
               </button>
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               {siteData.products.map(p => (
-                <div key={p.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px', background: 'var(--black-05)', borderRadius: '6px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                    <div style={{ width: '50px', height: '50px', borderRadius: '4px', background: 'var(--white)', overflow: 'hidden' }}>
-                      <img src={p.images[0]} alt={p.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                <div
+                  key={p.id}
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    flexWrap: 'wrap',
+                    gap: '12px',
+                    padding: '14px',
+                    background: 'var(--black-05)',
+                    borderRadius: 'var(--radius-sm)'
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: '1 1 220px', minWidth: 0 }}>
+                    <div style={{ width: '50px', height: '50px', flexShrink: 0, borderRadius: 'var(--radius-sm)', background: 'var(--white)', overflow: 'hidden' }}>
+                      <img src={p.images[0]} alt={p.name} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                     </div>
-                    <div>
-                      <h4 style={{ fontSize: '16px', color: 'var(--black)' }}>{p.name}</h4>
-                      <p style={{ fontSize: '12px', color: 'var(--red)', fontWeight: 600 }}>{formatKes(p.price)} • {p.stock ? 'In Stock' : 'Out'} • {p.published ? 'Published' : 'Hidden'}</p>
+                    <div style={{ minWidth: 0 }}>
+                      <h4 style={{ fontSize: 'var(--font-md)', color: 'var(--black)', marginBottom: '2px' }}>{p.name}</h4>
+                      <p style={{ fontSize: 'var(--font-xs)', color: 'var(--red)', fontWeight: 600, marginBottom: 0 }}>
+                        {formatKes(p.price)} • {p.stock ? 'In Stock' : 'Out'} • {p.published ? 'Published' : 'Hidden'}
+                      </p>
                     </div>
                   </div>
-                  <div style={{ display: 'flex', gap: '8px' }}>
-                    <button onClick={() => setEditProduct(p)} style={{ background: 'var(--black)', color: 'var(--white)', padding: '6px 12px', borderRadius: '4px', fontSize: '12px', cursor: 'pointer' }}>Edit</button>
-                    <button onClick={() => { dispatch({ type: 'DELETE_PRODUCT', payload: p.id }); showToast("Product deleted"); }} style={{ background: 'var(--red)', color: 'var(--white)', padding: '6px 12px', borderRadius: '4px', fontSize: '12px', cursor: 'pointer' }}>Delete</button>
+                  <div style={{ display: 'flex', gap: '8px', flexShrink: 0 }}>
+                    <button type="button" onClick={() => setEditProduct(p)} className="btn btn-secondary btn-sm">
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        dispatch({ type: 'DELETE_PRODUCT', payload: p.id });
+                        showToast('Product deleted');
+                      }}
+                      className="btn btn-primary btn-sm"
+                    >
+                      Delete
+                    </button>
                   </div>
                 </div>
               ))}
@@ -186,26 +285,53 @@ export function Admin() {
 
         {/* Tab Content: Categories */}
         {activeTab === 'categories' && (
-          <div style={{ background: 'var(--white)', borderRadius: '8px', boxShadow: 'var(--sh-md)', padding: '30px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
-              <h2 style={{ fontSize: '24px' }}>Part Categories</h2>
+          <div className="card-padded">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '20px' }}>
+              <h2 style={{ marginBottom: 0 }}>Part Categories</h2>
               <button
+                type="button"
                 onClick={() => setEditCategory({ id: `cat_${Date.now()}`, name: '', slug: '', order: siteData.categories.length + 1, published: true })}
-                style={{ background: 'var(--red)', color: 'var(--white)', padding: '10px 20px', borderRadius: '4px', fontFamily: 'var(--font-heading)', fontSize: '13px', cursor: 'pointer' }}
+                className="btn btn-primary btn-sm"
               >
-                + Add Category
+                <Icon name="plus" size={16} />
+                <span>Add Category</span>
               </button>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               {siteData.categories.map(c => (
-                <div key={c.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px', background: 'var(--black-05)', borderRadius: '6px' }}>
-                  <div>
-                    <h4 style={{ fontSize: '16px' }}>{c.name}</h4>
-                    <p style={{ fontSize: '12px', color: 'var(--black-70)' }}>Slug: {c.slug} • Order: {c.order}</p>
+                <div
+                  key={c.id}
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    flexWrap: 'wrap',
+                    gap: '12px',
+                    padding: '14px',
+                    background: 'var(--black-05)',
+                    borderRadius: 'var(--radius-sm)'
+                  }}
+                >
+                  <div style={{ flex: '1 1 200px', minWidth: 0 }}>
+                    <h4 style={{ fontSize: 'var(--font-md)', marginBottom: '2px' }}>{c.name}</h4>
+                    <p style={{ fontSize: 'var(--font-xs)', color: 'var(--black-70)', marginBottom: 0 }}>
+                      Slug: {c.slug} • Order: {c.order}
+                    </p>
                   </div>
-                  <div style={{ display: 'flex', gap: '8px' }}>
-                    <button onClick={() => setEditCategory(c)} style={{ background: 'var(--black)', color: 'var(--white)', padding: '6px 12px', borderRadius: '4px', fontSize: '12px', cursor: 'pointer' }}>Edit</button>
-                    <button onClick={() => { dispatch({ type: 'DELETE_CATEGORY', payload: { categoryId: c.id, moveToCategoryId: null } }); showToast("Category deleted"); }} style={{ background: 'var(--red)', color: 'var(--white)', padding: '6px 12px', borderRadius: '4px', fontSize: '12px', cursor: 'pointer' }}>Delete</button>
+                  <div style={{ display: 'flex', gap: '8px', flexShrink: 0 }}>
+                    <button type="button" onClick={() => setEditCategory(c)} className="btn btn-secondary btn-sm">
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        dispatch({ type: 'DELETE_CATEGORY', payload: { categoryId: c.id, moveToCategoryId: null } });
+                        showToast('Category deleted');
+                      }}
+                      className="btn btn-primary btn-sm"
+                    >
+                      Delete
+                    </button>
                   </div>
                 </div>
               ))}
@@ -215,16 +341,28 @@ export function Admin() {
 
         {/* Tab Content: Services */}
         {activeTab === 'services' && (
-          <div style={{ background: 'var(--white)', borderRadius: '8px', boxShadow: 'var(--sh-md)', padding: '30px' }}>
-            <h2 style={{ fontSize: '24px', marginBottom: '20px' }}>Workshop Services</h2>
+          <div className="card-padded">
+            <h2 style={{ marginBottom: '20px' }}>Workshop Services</h2>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               {siteData.services.map(s => (
-                <div key={s.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px', background: 'var(--black-05)', borderRadius: '6px' }}>
+                <div
+                  key={s.id}
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    flexWrap: 'wrap',
+                    gap: '10px',
+                    padding: '14px',
+                    background: 'var(--black-05)',
+                    borderRadius: 'var(--radius-sm)'
+                  }}
+                >
                   <div>
-                    <h4 style={{ fontSize: '16px' }}>{s.title}</h4>
-                    <p style={{ fontSize: '12px', color: 'var(--red)' }}>{s.category}</p>
+                    <h4 style={{ fontSize: 'var(--font-md)', marginBottom: '2px' }}>{s.title}</h4>
+                    <p style={{ fontSize: 'var(--font-xs)', color: 'var(--red)', marginBottom: 0 }}>{s.category}</p>
                   </div>
-                  <span style={{ fontSize: '13px', color: 'var(--black-70)' }}>Active Service Bay</span>
+                  <span className="badge" style={{ background: 'var(--white)', color: 'var(--black)' }}>Active Service Bay</span>
                 </div>
               ))}
             </div>
@@ -233,36 +371,89 @@ export function Admin() {
 
         {/* Tab Content: Slides (Hero Carousel) */}
         {activeTab === 'slides' && (
-          <div style={{ background: 'var(--white)', borderRadius: '8px', boxShadow: 'var(--sh-md)', padding: '30px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+          <div className="card-padded">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '20px' }}>
               <div>
-                <h2 style={{ fontSize: '24px' }}>Hero Carousel Slides</h2>
-                <p style={{ fontSize: '13px', color: 'var(--black-70)' }}>Upload hero images, customize headlines, and manage carousel slides on the home page.</p>
+                <h2 style={{ marginBottom: '4px' }}>Hero Carousel Slides</h2>
+                <p style={{ fontSize: 'var(--font-xs)', color: 'var(--black-70)', marginBottom: 0 }}>
+                  Upload hero images, customize headlines, and manage carousel slides on the home page.
+                </p>
               </div>
               <button
-                onClick={() => setEditSlide({ id: `slide_${Date.now()}`, headline: '', text: '', image: 'https://images.unsplash.com/photo-1486006920555-c77dce18193b?auto=format&fit=crop&w=1600&q=80', btn1Label: 'Book Service', btn1Link: 'contact', btn2Label: 'Shop Spare Parts', btn2Link: 'parts', published: true })}
-                style={{ background: 'var(--red)', color: 'var(--white)', padding: '10px 20px', borderRadius: '4px', fontFamily: 'var(--font-heading)', fontSize: '13px', cursor: 'pointer' }}
+                type="button"
+                onClick={() =>
+                  setEditSlide({
+                    id: `slide_${Date.now()}`,
+                    headline: '',
+                    text: '',
+                    image: 'https://images.unsplash.com/photo-1486006920555-c77dce18193b?auto=format&fit=crop&w=1600&q=80',
+                    btn1Label: 'Book Service',
+                    btn1Link: 'contact',
+                    btn2Label: 'Shop Spare Parts',
+                    btn2Link: 'parts',
+                    published: true
+                  })
+                }
+                className="btn btn-primary btn-sm"
               >
-                + Add Hero Slide
+                <Icon name="plus" size={16} />
+                <span>Add Hero Slide</span>
               </button>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
               {siteData.slides.map((slide, idx) => (
-                <div key={slide.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px', background: 'var(--black-05)', borderRadius: '6px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                    <div style={{ width: '80px', height: '50px', borderRadius: '4px', background: 'var(--white)', overflow: 'hidden' }}>
-                      <img src={slide.image} alt={slide.headline} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                <div
+                  key={slide.id}
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    flexWrap: 'wrap',
+                    gap: '12px',
+                    padding: '14px',
+                    background: 'var(--black-05)',
+                    borderRadius: 'var(--radius-sm)'
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: '1 1 240px', minWidth: 0 }}>
+                    <div style={{ width: '80px', height: '50px', flexShrink: 0, borderRadius: 'var(--radius-sm)', background: 'var(--white)', overflow: 'hidden' }}>
+                      <img src={slide.image} alt={slide.headline} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                     </div>
-                    <div>
-                      <h4 style={{ fontSize: '16px' }}>{slide.headline}</h4>
-                      <p style={{ fontSize: '12px', color: 'var(--black-70)' }}>{slide.text}</p>
+                    <div style={{ minWidth: 0 }}>
+                      <h4 style={{ fontSize: 'var(--font-md)', marginBottom: '2px' }}>{slide.headline}</h4>
+                      <p style={{ fontSize: 'var(--font-xs)', color: 'var(--black-70)', marginBottom: 0 }}>{slide.text}</p>
                     </div>
                   </div>
-                  <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                    <button onClick={() => setEditSlide(slide)} style={{ background: 'var(--black)', color: 'var(--white)', padding: '6px 12px', borderRadius: '4px', fontSize: '12px', cursor: 'pointer' }}>Edit</button>
-                    <button onClick={() => { dispatch({ type: 'DELETE_SLIDE', payload: slide.id }); showToast("Hero slide deleted"); }} style={{ background: 'var(--red)', color: 'var(--white)', padding: '6px 12px', borderRadius: '4px', fontSize: '12px', cursor: 'pointer' }}>Delete</button>
-                    <button onClick={() => dispatch({ type: 'MOVE_SLIDE', payload: { index: idx, delta: -1 } })} style={{ background: 'var(--black)', color: 'var(--white)', padding: '6px 10px', borderRadius: '4px', fontSize: '12px' }}>↑</button>
-                    <button onClick={() => dispatch({ type: 'MOVE_SLIDE', payload: { index: idx, delta: 1 } })} style={{ background: 'var(--black)', color: 'var(--white)', padding: '6px 10px', borderRadius: '4px', fontSize: '12px' }}>↓</button>
+                  <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                    <button type="button" onClick={() => setEditSlide(slide)} className="btn btn-secondary btn-sm">
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        dispatch({ type: 'DELETE_SLIDE', payload: slide.id });
+                        showToast('Hero slide deleted');
+                      }}
+                      className="btn btn-primary btn-sm"
+                    >
+                      Delete
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => dispatch({ type: 'MOVE_SLIDE', payload: { index: idx, delta: -1 } })}
+                      className="btn btn-secondary btn-icon btn-sm"
+                      aria-label="Move slide up"
+                    >
+                      <Icon name="arrowUp" size={14} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => dispatch({ type: 'MOVE_SLIDE', payload: { index: idx, delta: 1 } })}
+                      className="btn btn-secondary btn-icon btn-sm"
+                      aria-label="Move slide down"
+                    >
+                      <Icon name="arrowDown" size={14} />
+                    </button>
                   </div>
                 </div>
               ))}
@@ -272,16 +463,44 @@ export function Admin() {
 
         {/* Tab Content: Reviews */}
         {activeTab === 'reviews' && (
-          <div style={{ background: 'var(--white)', borderRadius: '8px', boxShadow: 'var(--sh-md)', padding: '30px' }}>
-            <h2 style={{ fontSize: '24px', marginBottom: '20px' }}>Customer Reviews</h2>
+          <div className="card-padded">
+            <h2 style={{ marginBottom: '20px' }}>Customer Reviews</h2>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               {siteData.reviews.map(r => (
-                <div key={r.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px', background: 'var(--black-05)', borderRadius: '6px' }}>
+                <div
+                  key={r.id}
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    flexWrap: 'wrap',
+                    gap: '12px',
+                    padding: '14px',
+                    background: 'var(--black-05)',
+                    borderRadius: 'var(--radius-sm)'
+                  }}
+                >
                   <div>
-                    <h4 style={{ fontSize: '16px' }}>{r.name} ({r.rating}★)</h4>
-                    <p style={{ fontSize: '12px', color: 'var(--black-70)' }}>{r.car} • {r.service}</p>
+                    <h4 style={{ fontSize: 'var(--font-md)', marginBottom: '2px', display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                      <span>{r.name}</span>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '2px', fontSize: 'var(--font-xs)', color: 'var(--black-70)' }}>
+                        ({r.rating} <Icon name="star" size={12} fill="#FFC107" stroke="#FFC107" />)
+                      </span>
+                    </h4>
+                    <p style={{ fontSize: 'var(--font-xs)', color: 'var(--black-70)', marginBottom: 0 }}>
+                      {r.car} • {r.service}
+                    </p>
                   </div>
-                  <button onClick={() => { dispatch({ type: 'DELETE_REVIEW', payload: r.id }); showToast("Review removed"); }} style={{ background: 'var(--red)', color: 'var(--white)', padding: '6px 12px', borderRadius: '4px', fontSize: '12px', cursor: 'pointer' }}>Delete</button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      dispatch({ type: 'DELETE_REVIEW', payload: r.id });
+                      showToast('Review removed');
+                    }}
+                    className="btn btn-primary btn-sm"
+                  >
+                    Delete
+                  </button>
                 </div>
               ))}
             </div>
@@ -290,37 +509,48 @@ export function Admin() {
 
         {/* Tab Content: Settings & Backup */}
         {activeTab === 'settings' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-            <div style={{ background: 'var(--white)', borderRadius: '8px', boxShadow: 'var(--sh-md)', padding: '30px' }}>
-              <h2 style={{ fontSize: '24px', marginBottom: '16px' }}>Site Configuration & Backup</h2>
-              <p style={{ color: 'var(--black-70)', fontSize: '14px', marginBottom: '20px' }}>
-                Export your complete site data JSON backup or restore from a previously exported JSON file.
-              </p>
-              <div style={{ display: 'flex', gap: '14px', marginBottom: '30px' }}>
-                <button onClick={exportDataJson} style={{ background: 'var(--red)', color: 'var(--white)', padding: '12px 24px', borderRadius: '4px', fontFamily: 'var(--font-heading)', fontSize: '14px', cursor: 'pointer', boxShadow: 'var(--sh-red)' }}>
-                  Download JSON Backup
-                </button>
-                <button onClick={() => { dispatch({ type: 'RESET_SEED' }); showToast("Reset to default Subaru Master Mechanics Kenya catalog"); }} style={{ background: 'var(--black)', color: 'var(--white)', padding: '12px 24px', borderRadius: '4px', fontFamily: 'var(--font-heading)', fontSize: '14px', cursor: 'pointer' }}>
-                  Reset to Default Data
-                </button>
-              </div>
+          <div className="card-padded">
+            <h2 style={{ marginBottom: '12px' }}>Site Configuration &amp; Backup</h2>
+            <p style={{ color: 'var(--black-70)', marginBottom: '18px' }}>
+              Export your complete site data JSON backup or restore from a previously exported JSON file.
+            </p>
+            <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', marginBottom: '28px' }}>
+              <button type="button" onClick={exportDataJson} className="btn btn-primary">
+                Download JSON Backup
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  dispatch({ type: 'RESET_SEED' });
+                  showToast('Reset to default Subaru Master Mechanics Kenya catalog');
+                }}
+                className="btn btn-secondary"
+              >
+                Reset to Default Data
+              </button>
+            </div>
 
-              <h3 style={{ fontSize: '18px', marginBottom: '10px' }}>Import JSON Backup</h3>
-              <textarea
+            <h3 style={{ marginBottom: '14px' }}>Import JSON Backup</h3>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <FloatingInput
+                label="JSON Backup Text"
+                asTextarea
                 rows={4}
                 placeholder="Paste valid JSON backup text here..."
                 value={importJsonText}
                 onChange={e => setimportJsonText(e.target.value)}
-                style={{ width: '100%', padding: '12px', background: 'var(--black-05)', borderRadius: '4px', fontSize: '13px', marginBottom: '12px' }}
               />
-              <button
-                onClick={() => {
-                  if (importDataJson(importJsonText)) setimportJsonText('');
-                }}
-                style={{ background: 'var(--black)', color: 'var(--white)', padding: '10px 20px', borderRadius: '4px', fontFamily: 'var(--font-heading)', fontSize: '13px', cursor: 'pointer' }}
-              >
-                Validate & Import JSON
-              </button>
+              <div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (importDataJson(importJsonText)) setimportJsonText('');
+                  }}
+                  className="btn btn-secondary"
+                >
+                  Validate &amp; Import JSON
+                </button>
+              </div>
             </div>
           </div>
         )}
@@ -328,46 +558,160 @@ export function Admin() {
 
       {/* Product Editor Modal */}
       {editProduct && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 3000, background: 'rgba(17,17,17,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
-          <div style={{ background: 'var(--white)', width: '100%', maxWidth: '600px', borderRadius: '8px', padding: '30px', maxHeight: '90vh', overflowY: 'auto' }}>
-            <h3 style={{ fontSize: '22px', marginBottom: '20px' }}>{editProduct.id?.startsWith('prod_') && siteData.products.some(p => p.id === editProduct.id) ? 'Edit Spare Part' : 'New Spare Part'}</h3>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-              <div>
-                <label style={{ fontSize: '12px', fontFamily: 'var(--font-heading)' }}>Product Name</label>
-                <input type="text" value={editProduct.name} onChange={e => setEditProduct({ ...editProduct, name: e.target.value })} style={{ width: '100%', padding: '10px', background: 'var(--black-05)', borderRadius: '4px' }} />
+        <div className="modal-backdrop" onClick={() => setEditProduct(null)}>
+          <div
+            ref={productModalRef}
+            className="modal-panel"
+            style={{ maxWidth: '600px', padding: 'clamp(18px, 4vw, 30px)' }}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Edit Spare Part"
+            onClick={e => e.stopPropagation()}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', gap: '12px' }}>
+              <h3 style={{ marginBottom: 0 }}>
+                {editProduct.id?.startsWith('prod_') && siteData.products.some(p => p.id === editProduct.id) ? 'Edit Spare Part' : 'New Spare Part'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setEditProduct(null)}
+                className="btn btn-outline btn-icon btn-sm modal-close-btn"
+                aria-label="Close modal"
+              >
+                <Icon name="close" size={16} />
+              </button>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <FloatingInput
+                label="Product Name"
+                value={editProduct.name}
+                onChange={e => setEditProduct({ ...editProduct, name: e.target.value })}
+              />
+              <div className="grid-2">
+                <FloatingInput
+                  label="Price (KES)"
+                  type="number"
+                  value={editProduct.price}
+                  onChange={e => setEditProduct({ ...editProduct, price: Number(e.target.value) })}
+                />
+                <FloatingInput
+                  label="Category"
+                  asSelect
+                  value={editProduct.categoryId}
+                  onChange={e => setEditProduct({ ...editProduct, categoryId: e.target.value })}
+                >
+                  {siteData.categories.map(c => (
+                    <option key={c.id} value={c.id}>{c.name}</option>
+                  ))}
+                </FloatingInput>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-                <div>
-                  <label style={{ fontSize: '12px', fontFamily: 'var(--font-heading)' }}>Price (KES)</label>
-                  <input type="number" value={editProduct.price} onChange={e => setEditProduct({ ...editProduct, price: Number(e.target.value) })} style={{ width: '100%', padding: '10px', background: 'var(--black-05)', borderRadius: '4px' }} />
-                </div>
-                <div>
-                  <label style={{ fontSize: '12px', fontFamily: 'var(--font-heading)' }}>Category</label>
-                  <select value={editProduct.categoryId} onChange={e => setEditProduct({ ...editProduct, categoryId: e.target.value })} style={{ width: '100%', padding: '10px', background: 'var(--black-05)', borderRadius: '4px' }}>
-                    {siteData.categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-                  </select>
-                </div>
-              </div>
-              <div>
-                <label style={{ fontSize: '12px', fontFamily: 'var(--font-heading)' }}>Part Number</label>
-                <input type="text" value={editProduct.partNumber} onChange={e => setEditProduct({ ...editProduct, partNumber: e.target.value })} style={{ width: '100%', padding: '10px', background: 'var(--black-05)', borderRadius: '4px' }} />
-              </div>
-              <div>
-                <label style={{ fontSize: '12px', fontFamily: 'var(--font-heading)' }}>Summary</label>
-                <input type="text" value={editProduct.summary} onChange={e => setEditProduct({ ...editProduct, summary: e.target.value })} style={{ width: '100%', padding: '10px', background: 'var(--black-05)', borderRadius: '4px' }} />
-              </div>
+              <FloatingInput
+                label="Part Number"
+                value={editProduct.partNumber}
+                onChange={e => setEditProduct({ ...editProduct, partNumber: e.target.value })}
+              />
+              <FloatingInput
+                label="Summary"
+                value={editProduct.summary}
+                onChange={e => setEditProduct({ ...editProduct, summary: e.target.value })}
+              />
               <ImageUploadField
                 label="Product Image"
                 value={editProduct.images[0] || ''}
                 onChange={val => setEditProduct({ ...editProduct, images: [val] })}
               />
-              <div style={{ display: 'flex', gap: '14px', alignItems: 'center' }}>
-                <label><input type="checkbox" checked={editProduct.stock} onChange={e => setEditProduct({ ...editProduct, stock: e.target.checked })} /> In Stock</label>
-                <label><input type="checkbox" checked={editProduct.published} onChange={e => setEditProduct({ ...editProduct, published: e.target.checked })} /> Published</label>
+              <div style={{ display: 'flex', gap: '20px', alignItems: 'center', flexWrap: 'wrap' }}>
+                <ToggleSwitch
+                  label="In Stock"
+                  checked={Boolean(editProduct.stock)}
+                  onChange={val => setEditProduct({ ...editProduct, stock: val })}
+                />
+                <ToggleSwitch
+                  label="Published"
+                  checked={Boolean(editProduct.published)}
+                  onChange={val => setEditProduct({ ...editProduct, published: val })}
+                />
               </div>
-              <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
-                <button onClick={() => { dispatch({ type: 'UPSERT_PRODUCT', payload: editProduct }); setEditProduct(null); showToast("Product saved successfully"); }} style={{ flex: 1, background: 'var(--red)', color: 'var(--white)', padding: '12px', borderRadius: '4px', fontFamily: 'var(--font-heading)', cursor: 'pointer' }}>SAVE PRODUCT</button>
-                <button onClick={() => setEditProduct(null)} style={{ background: 'var(--black-05)', padding: '12px 20px', borderRadius: '4px', cursor: 'pointer' }}>Cancel</button>
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '6px' }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    dispatch({ type: 'UPSERT_PRODUCT', payload: editProduct });
+                    setEditProduct(null);
+                    showToast('Product saved successfully');
+                  }}
+                  className="btn btn-primary"
+                  style={{ flex: 1 }}
+                >
+                  Save Product
+                </button>
+                <button type="button" onClick={() => setEditProduct(null)} className="btn btn-outline modal-close-btn">
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Category Editor Modal */}
+      {editCategory && (
+        <div className="modal-backdrop" onClick={() => setEditCategory(null)}>
+          <div
+            ref={categoryModalRef}
+            className="modal-panel"
+            style={{ maxWidth: '480px', padding: 'clamp(18px, 4vw, 30px)' }}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Edit Category"
+            onClick={e => e.stopPropagation()}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', gap: '12px' }}>
+              <h3 style={{ marginBottom: 0 }}>
+                {siteData.categories.some(c => c.id === editCategory.id) ? 'Edit Category' : 'New Category'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setEditCategory(null)}
+                className="btn btn-outline btn-icon btn-sm modal-close-btn"
+                aria-label="Close modal"
+              >
+                <Icon name="close" size={16} />
+              </button>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <FloatingInput
+                label="Category Name"
+                value={editCategory.name}
+                onChange={e => setEditCategory({ ...editCategory, name: e.target.value })}
+              />
+              <FloatingInput
+                label="Slug"
+                value={editCategory.slug}
+                onChange={e => setEditCategory({ ...editCategory, slug: e.target.value })}
+              />
+              <FloatingInput
+                label="Display Order"
+                type="number"
+                value={editCategory.order}
+                onChange={e => setEditCategory({ ...editCategory, order: Number(e.target.value) })}
+              />
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '6px' }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    dispatch({ type: 'UPSERT_CATEGORY', payload: editCategory });
+                    setEditCategory(null);
+                    showToast('Category saved successfully');
+                  }}
+                  className="btn btn-primary"
+                  style={{ flex: 1 }}
+                >
+                  Save Category
+                </button>
+                <button type="button" onClick={() => setEditCategory(null)} className="btn btn-outline modal-close-btn">
+                  Cancel
+                </button>
               </div>
             </div>
           </div>
@@ -376,49 +720,94 @@ export function Admin() {
 
       {/* Slide Editor Modal */}
       {editSlide && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 3000, background: 'rgba(17,17,17,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
-          <div style={{ background: 'var(--white)', width: '100%', maxWidth: '600px', borderRadius: '8px', padding: '30px', maxHeight: '90vh', overflowY: 'auto' }}>
-            <h3 style={{ fontSize: '22px', marginBottom: '20px' }}>{siteData.slides.some(s => s.id === editSlide.id) ? 'Edit Hero Slide' : 'New Hero Slide'}</h3>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-              <div>
-                <label style={{ fontSize: '12px', fontFamily: 'var(--font-heading)', display: 'block', marginBottom: '6px' }}>Headline</label>
-                <input type="text" value={editSlide.headline} onChange={e => setEditSlide({ ...editSlide, headline: e.target.value })} style={{ width: '100%', padding: '10px', background: 'var(--black-05)', borderRadius: '4px' }} />
-              </div>
-              <div>
-                <label style={{ fontSize: '12px', fontFamily: 'var(--font-heading)', display: 'block', marginBottom: '6px' }}>Subtitle / Text</label>
-                <textarea rows={3} value={editSlide.text} onChange={e => setEditSlide({ ...editSlide, text: e.target.value })} style={{ width: '100%', padding: '10px', background: 'var(--black-05)', borderRadius: '4px' }} />
-              </div>
+        <div className="modal-backdrop" onClick={() => setEditSlide(null)}>
+          <div
+            ref={slideModalRef}
+            className="modal-panel"
+            style={{ maxWidth: '600px', padding: 'clamp(18px, 4vw, 30px)' }}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Edit Hero Slide"
+            onClick={e => e.stopPropagation()}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', gap: '12px' }}>
+              <h3 style={{ marginBottom: 0 }}>
+                {siteData.slides.some(s => s.id === editSlide.id) ? 'Edit Hero Slide' : 'New Hero Slide'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setEditSlide(null)}
+                className="btn btn-outline btn-icon btn-sm modal-close-btn"
+                aria-label="Close modal"
+              >
+                <Icon name="close" size={16} />
+              </button>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <FloatingInput
+                label="Headline"
+                value={editSlide.headline}
+                onChange={e => setEditSlide({ ...editSlide, headline: e.target.value })}
+              />
+              <FloatingInput
+                label="Subtitle / Text"
+                asTextarea
+                rows={3}
+                value={editSlide.text}
+                onChange={e => setEditSlide({ ...editSlide, text: e.target.value })}
+              />
               <ImageUploadField
                 label="Hero Slide Background Image"
                 value={editSlide.image}
                 onChange={val => setEditSlide({ ...editSlide, image: val })}
               />
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-                <div>
-                  <label style={{ fontSize: '12px', fontFamily: 'var(--font-heading)', display: 'block', marginBottom: '6px' }}>Button 1 Label</label>
-                  <input type="text" value={editSlide.btn1Label} onChange={e => setEditSlide({ ...editSlide, btn1Label: e.target.value })} style={{ width: '100%', padding: '10px', background: 'var(--black-05)', borderRadius: '4px' }} />
-                </div>
-                <div>
-                  <label style={{ fontSize: '12px', fontFamily: 'var(--font-heading)', display: 'block', marginBottom: '6px' }}>Button 1 Link (contact, parts, etc.)</label>
-                  <input type="text" value={editSlide.btn1Link} onChange={e => setEditSlide({ ...editSlide, btn1Link: e.target.value })} style={{ width: '100%', padding: '10px', background: 'var(--black-05)', borderRadius: '4px' }} />
-                </div>
+              <div className="grid-2">
+                <FloatingInput
+                  label="Button 1 Label"
+                  value={editSlide.btn1Label}
+                  onChange={e => setEditSlide({ ...editSlide, btn1Label: e.target.value })}
+                />
+                <FloatingInput
+                  label="Button 1 Link (contact, parts, etc.)"
+                  value={editSlide.btn1Link}
+                  onChange={e => setEditSlide({ ...editSlide, btn1Link: e.target.value })}
+                />
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-                <div>
-                  <label style={{ fontSize: '12px', fontFamily: 'var(--font-heading)', display: 'block', marginBottom: '6px' }}>Button 2 Label</label>
-                  <input type="text" value={editSlide.btn2Label} onChange={e => setEditSlide({ ...editSlide, btn2Label: e.target.value })} style={{ width: '100%', padding: '10px', background: 'var(--black-05)', borderRadius: '4px' }} />
-                </div>
-                <div>
-                  <label style={{ fontSize: '12px', fontFamily: 'var(--font-heading)', display: 'block', marginBottom: '6px' }}>Button 2 Link</label>
-                  <input type="text" value={editSlide.btn2Link} onChange={e => setEditSlide({ ...editSlide, btn2Link: e.target.value })} style={{ width: '100%', padding: '10px', background: 'var(--black-05)', borderRadius: '4px' }} />
-                </div>
+              <div className="grid-2">
+                <FloatingInput
+                  label="Button 2 Label"
+                  value={editSlide.btn2Label}
+                  onChange={e => setEditSlide({ ...editSlide, btn2Label: e.target.value })}
+                />
+                <FloatingInput
+                  label="Button 2 Link"
+                  value={editSlide.btn2Link}
+                  onChange={e => setEditSlide({ ...editSlide, btn2Link: e.target.value })}
+                />
               </div>
               <div>
-                <label><input type="checkbox" checked={editSlide.published !== false} onChange={e => setEditSlide({ ...editSlide, published: e.target.checked })} /> Published</label>
+                <ToggleSwitch
+                  label="Published"
+                  checked={editSlide.published !== false}
+                  onChange={val => setEditSlide({ ...editSlide, published: val })}
+                />
               </div>
-              <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
-                <button onClick={() => { dispatch({ type: 'UPSERT_SLIDE', payload: editSlide }); setEditSlide(null); showToast("Hero slide saved successfully"); }} style={{ flex: 1, background: 'var(--red)', color: 'var(--white)', padding: '12px', borderRadius: '4px', fontFamily: 'var(--font-heading)', cursor: 'pointer' }}>SAVE HERO SLIDE</button>
-                <button onClick={() => setEditSlide(null)} style={{ background: 'var(--black-05)', padding: '12px 20px', borderRadius: '4px', cursor: 'pointer' }}>Cancel</button>
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '6px' }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    dispatch({ type: 'UPSERT_SLIDE', payload: editSlide });
+                    setEditSlide(null);
+                    showToast('Hero slide saved successfully');
+                  }}
+                  className="btn btn-primary"
+                  style={{ flex: 1 }}
+                >
+                  Save Hero Slide
+                </button>
+                <button type="button" onClick={() => setEditSlide(null)} className="btn btn-outline modal-close-btn">
+                  Cancel
+                </button>
               </div>
             </div>
           </div>

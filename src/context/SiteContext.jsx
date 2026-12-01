@@ -150,7 +150,14 @@ export function SiteProvider({ children }) {
       const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (parsed && parsed.version) return { data: parsed };
+        if (parsed && parsed.version) {
+          if (Array.isArray(parsed.faq)) {
+            parsed.faq = parsed.faq.filter(
+              item => !/admin\s*(passcode|password|panel)|@Kisumu2010/i.test(`${item.question || ''} ${item.answer || ''}`)
+            );
+          }
+          return { data: parsed };
+        }
       }
     } catch (e) {
       console.error("Failed to load local storage site data", e);
@@ -200,7 +207,7 @@ export function SiteProvider({ children }) {
       showToast("Admin Studio unlocked successfully");
       return true;
     } else {
-      showToast("Incorrect admin password. Try @Kisumu2010");
+      showToast("Wrong password");
       return false;
     }
   };

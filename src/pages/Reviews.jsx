@@ -1,6 +1,8 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useSite } from '../context/SiteContext';
 import { GALLERY_CATEGORIES } from '../data/seedData';
+import { Icon } from '../components/Icon';
+import { useModalFocusTrap } from '../utils/springSystem';
 
 export function Reviews() {
   const { siteData } = useSite();
@@ -9,107 +11,147 @@ export function Reviews() {
 
   const [activeCategory, setActiveCategory] = useState('All');
   const [lightboxImg, setLightboxImg] = useState(null);
+  const lightboxRef = useRef(null);
 
-  const filteredGallery = activeCategory === 'All'
-    ? gallery
-    : gallery.filter(g => g.category.toLowerCase() === activeCategory.toLowerCase());
+  useModalFocusTrap(Boolean(lightboxImg), () => setLightboxImg(null), lightboxRef);
+
+  const filteredGallery =
+    activeCategory === 'All'
+      ? gallery
+      : gallery.filter(g => g.category.toLowerCase() === activeCategory.toLowerCase());
 
   return (
     <div>
       {/* Banner */}
-      <div style={{ background: 'var(--black)', color: 'var(--white)', padding: '60px 20px', textAlign: 'center' }}>
-        <div style={{ maxWidth: '800px', margin: '0 auto' }}>
-          <span style={{ color: 'var(--red)', fontFamily: 'var(--font-heading)', fontSize: '14px', letterSpacing: '1px' }}>TRUST & GALLERY</span>
-          <h1 style={{ fontSize: '42px', marginTop: '10px', marginBottom: '16px' }}>Customer Reviews & Workshop Gallery</h1>
-          <p style={{ color: 'var(--white-75)', fontSize: '16px' }}>Verified Subaru owner experiences and real workshop restoration bays in Lang'ata.</p>
+      <section className="page-banner">
+        <div className="page-banner-inner">
+          <span className="eyebrow">Trust &amp; Gallery</span>
+          <h1 className="hero-headline" style={{ marginBottom: '14px', color: 'var(--white)' }}>Customer Reviews &amp; Workshop Gallery</h1>
+          <p className="hero-subtext" style={{ color: 'var(--white-75)', fontSize: 'var(--font-md)', marginBottom: 0 }}>
+            Verified Subaru owner experiences and real workshop restoration bays in Lang'ata.
+          </p>
         </div>
-      </div>
+      </section>
 
-      <div style={{ maxWidth: '1280px', margin: '0 auto', padding: '80px 20px' }}>
+      <div className="container section">
         {/* Reviews Section */}
-        <h2 style={{ fontSize: '36px', marginBottom: '40px', textAlign: 'center' }}>What Subaru Owners Say</h2>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '24px', marginBottom: '100px' }}>
+        <div className="scroll-reveal" style={{ textAlign: 'center', marginBottom: 'clamp(22px, 4vw, 36px)' }}>
+          <h2 style={{ marginBottom: 0 }}>What Subaru Owners Say</h2>
+          <div className="section-accent-line is-centered" />
+        </div>
+        <div className="grid-auto-md stagger-children" style={{ marginBottom: 'clamp(48px, 7vw, 88px)' }}>
           {reviews.map(rev => (
-            <div key={rev.id} style={{ background: 'var(--white)', borderRadius: '8px', boxShadow: 'var(--sh-md)', padding: '30px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+            <article key={rev.id} className="card" style={{ padding: 'clamp(18px, 3.5vw, 30px)', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
               <div>
-                <div style={{ display: 'flex', gap: '4px', color: '#FFC107', marginBottom: '16px', fontSize: '18px' }}>
-                  {Array.from({ length: rev.rating }).map((_, i) => <span key={i}>★</span>)}
+                <div style={{ display: 'flex', gap: '4px', marginBottom: '14px' }} aria-label={`${rev.rating} out of 5 stars`}>
+                  {Array.from({ length: rev.rating }).map((_, i) => (
+                    <Icon key={i} name="star" size={16} fill="#FFC107" stroke="#FFC107" />
+                  ))}
                 </div>
-                <p style={{ color: 'var(--black-70)', fontSize: '15px', lineHeight: 1.7, marginBottom: '24px', fontStyle: 'italic' }}>
+                <p style={{ color: 'var(--black-70)', marginBottom: '20px', fontStyle: 'italic' }}>
                   "{rev.text}"
                 </p>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '14px', borderTop: '1px solid var(--black-05)', paddingTop: '16px' }}>
-                <div style={{ width: '48px', height: '48px', borderRadius: '50%', background: 'var(--black-05)', overflow: 'hidden' }}>
-                  {rev.photo && <img src={rev.photo} alt={rev.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', borderTop: '1px solid var(--black-05)', paddingTop: '14px' }}>
+                <div style={{ width: '46px', height: '46px', flexShrink: 0, borderRadius: '50%', background: 'var(--black-05)', overflow: 'hidden' }}>
+                  {rev.photo && (
+                    <img src={rev.photo} alt={rev.name} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                  )}
                 </div>
                 <div>
-                  <h4 style={{ fontSize: '16px', color: 'var(--black)' }}>{rev.name}</h4>
-                  <p style={{ fontSize: '12px', color: 'var(--red)', fontWeight: 600 }}>{rev.car} • {rev.service}</p>
+                  <h4 style={{ fontSize: 'var(--font-md)', color: 'var(--black)', marginBottom: '2px' }}>{rev.name}</h4>
+                  <p style={{ fontSize: 'var(--font-xs)', color: 'var(--red)', fontWeight: 600, marginBottom: 0 }}>
+                    {rev.car} • {rev.service}
+                  </p>
                 </div>
               </div>
-            </div>
+            </article>
           ))}
         </div>
 
         {/* Gallery Section */}
-        <div style={{ textAlign: 'center', marginBottom: '40px' }}>
-          <h2 style={{ fontSize: '36px', marginBottom: '20px' }}>Workshop Photo Gallery</h2>
-          <div style={{ display: 'flex', justifyContent: 'center', gap: '10px', flexWrap: 'wrap' }}>
+        <div className="scroll-reveal" style={{ textAlign: 'center', marginBottom: 'clamp(22px, 4vw, 34px)' }}>
+          <h2 style={{ marginBottom: '6px' }}>Workshop Photo Gallery</h2>
+          <div className="section-accent-line is-centered" style={{ marginBottom: '18px' }} />
+          <div style={{ display: 'flex', justifyContent: 'center', gap: '8px', flexWrap: 'wrap' }}>
             {GALLERY_CATEGORIES.map(cat => (
               <button
                 key={cat}
+                type="button"
                 onClick={() => setActiveCategory(cat)}
-                style={{
-                  background: activeCategory === cat ? 'var(--red)' : 'var(--black-05)',
-                  color: activeCategory === cat ? 'var(--white)' : 'var(--black)',
-                  padding: '8px 18px',
-                  borderRadius: '4px',
-                  fontFamily: 'var(--font-heading)',
-                  fontSize: '13px',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  boxShadow: activeCategory === cat ? 'var(--sh-red)' : 'none'
-                }}
+                className={`chip ${activeCategory === cat ? 'is-selected' : ''}`}
               >
-                {cat.toUpperCase()}
+                {cat}
               </button>
             ))}
           </div>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '20px' }}>
+        <div className="grid-auto-md stagger-children">
           {filteredGallery.map(item => (
-            <div
+            <button
               key={item.id}
+              type="button"
               onClick={() => setLightboxImg(item)}
+              className="card"
               style={{
                 height: '240px',
-                borderRadius: '8px',
-                overflow: 'hidden',
-                boxShadow: 'var(--sh-md)',
-                cursor: 'pointer',
+                padding: 0,
                 position: 'relative',
-                background: 'var(--black)'
+                background: 'var(--black)',
+                display: 'block',
+                width: '100%',
+                textAlign: 'left',
+                border: 'none'
               }}
             >
-              <img src={item.image} alt={item.caption} style={{ width: '100%', height: '100%', objectFit: 'cover', opacity: 0.9, transition: 'transform 0.3s' }} />
-              <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(17,17,17,0.8), transparent)', display: 'flex', alignItems: 'flex-end', padding: '16px' }}>
-                <span style={{ color: 'var(--white)', fontSize: '14px', fontFamily: 'var(--font-heading)' }}>{item.caption}</span>
+              <div className="card-media" style={{ width: '100%', height: '100%' }}>
+                <img
+                  src={item.image}
+                  alt={item.caption}
+                  style={{ width: '100%', height: '100%', objectFit: 'cover', opacity: 0.9, display: 'block' }}
+                />
               </div>
-            </div>
+              <div
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  background: 'linear-gradient(to top, rgba(17,17,17,0.75), transparent 60%)',
+                  display: 'flex',
+                  alignItems: 'flex-end',
+                  padding: '16px',
+                  pointerEvents: 'none'
+                }}
+              >
+                <span style={{ color: 'var(--white)', fontSize: 'var(--font-sm)', fontWeight: 600 }}>{item.caption}</span>
+              </div>
+            </button>
           ))}
         </div>
       </div>
 
       {/* Lightbox Modal */}
       {lightboxImg && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 2000, background: 'rgba(17,17,17,0.85)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }} onClick={() => setLightboxImg(null)}>
-          <div style={{ maxWidth: '800px', width: '100%', background: 'var(--black)', borderRadius: '8px', overflow: 'hidden', boxShadow: 'var(--sh-lg)' }} onClick={e => e.stopPropagation()}>
-            <img src={lightboxImg.image} alt={lightboxImg.caption} style={{ width: '100%', maxHeight: '70vh', objectFit: 'contain' }} />
-            <div style={{ padding: '20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <p style={{ color: 'var(--white)', fontSize: '15px' }}>{lightboxImg.caption}</p>
-              <button onClick={() => setLightboxImg(null)} style={{ background: 'var(--red)', color: 'var(--white)', padding: '8px 16px', borderRadius: '4px', cursor: 'pointer', fontFamily: 'var(--font-heading)' }}>CLOSE</button>
+        <div className="modal-backdrop" onClick={() => setLightboxImg(null)}>
+          <div
+            ref={lightboxRef}
+            className="modal-panel"
+            style={{ maxWidth: '800px', background: 'var(--black)' }}
+            onClick={e => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-label={lightboxImg.caption}
+          >
+            <img
+              src={lightboxImg.image}
+              alt={lightboxImg.caption}
+              style={{ width: '100%', maxHeight: '70vh', objectFit: 'contain', display: 'block' }}
+            />
+            <div style={{ padding: '16px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+              <p style={{ color: 'var(--white)', marginBottom: 0 }}>{lightboxImg.caption}</p>
+              <button type="button" onClick={() => setLightboxImg(null)} className="btn btn-primary btn-sm modal-close-btn">
+                Close
+              </button>
             </div>
           </div>
         </div>

@@ -95,7 +95,7 @@ export const DEFAULT_SITE_DATA = {
       btn2Label: "Browse Parts",
       btn2Link: "parts",
       align: "start",
-      overlay: 60,
+      overlay: 40,
       published: true
     },
     {
@@ -108,7 +108,7 @@ export const DEFAULT_SITE_DATA = {
       btn2Label: "Chat on WhatsApp",
       btn2Link: "contact",
       align: "center",
-      overlay: 65,
+      overlay: 40,
       published: true
     }
   ],
@@ -398,10 +398,6 @@ export const DEFAULT_SITE_DATA = {
     {
       question: "How do I book a service appointment?",
       answer: "You can book in under 60 seconds using our online Contact & Booking page or chat instantly with our workshop desk via WhatsApp at +254 743 216 316."
-    },
-    {
-      question: "What is your admin passcode?",
-      answer: "The admin panel is protected by password `@Kisumu2010`. Authorized workshop admins can manage products, pricing, and site configuration."
     }
   ]
 };
