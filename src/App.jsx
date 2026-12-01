@@ -4,6 +4,7 @@ import { SiteProvider } from './context/SiteContext';
 import { Navbar } from './components/Navbar';
 import { Footer, WhatsAppBubble } from './components/Footer';
 import { MobileBottomNav } from './components/MobileBottomNav';
+import { PageLoader } from './components/PageLoader';
 import { Toast } from './components/Toast';
 import { useSpringSystem } from './utils/springSystem';
 
@@ -46,6 +47,7 @@ function AppLayout() {
 export function App() {
   return (
     <SiteProvider>
+      <PageLoader />
       <HashRouter>
         <AppLayout />
       </HashRouter>
