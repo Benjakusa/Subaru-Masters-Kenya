@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { HashRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { SiteProvider } from './context/SiteContext';
 import { Navbar } from './components/Navbar';
@@ -19,6 +19,26 @@ import { Admin } from './pages/Admin';
 
 function AppLayout() {
   const location = useLocation();
+
+  useEffect(() => {
+    if (!location.hash) {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    }
+  }, [location.pathname, location.search, location.hash]);
+
+  useEffect(() => {
+    const handleInternalLinkClick = e => {
+      const anchor = e.target?.closest?.('a[href^="#/"]');
+      if (!anchor) return;
+      const href = anchor.getAttribute('href') || '';
+      // Skip links that target a specific in-page section hash (e.g. #/reviews#blog-section)
+      if ((href.match(/#/g) || []).length > 1) return;
+      window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
+    };
+    document.addEventListener('click', handleInternalLinkClick);
+    return () => document.removeEventListener('click', handleInternalLinkClick);
+  }, []);
+
   useSpringSystem(location.pathname + location.search);
 
   return (
