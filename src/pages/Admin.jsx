@@ -5,6 +5,8 @@ import { formatKes } from '../utils/helpers';
 import { SUBARU_MODELS } from '../data/seedData';
 import { FloatingInput } from '../components/FloatingInput';
 import { Icon } from '../components/Icon';
+import { BlogEditorModal } from '../components/BlogEditorModal';
+import { formatArticleDate } from '../utils/blogHelpers';
 import { useModalFocusTrap } from '../utils/springSystem';
 
 function ToggleSwitch({ checked, onChange, label }) {
@@ -74,6 +76,9 @@ export function Admin() {
     logoutAdmin,
     exportDataJson,
     importDataJson,
+    saveBlogArticle,
+    deleteBlogArticle,
+    toggleBlogStatus,
     dispatch,
     showToast
   } = useSite();
@@ -86,15 +91,22 @@ export function Admin() {
   const [editProduct, setEditProduct] = useState(null);
   const [editCategory, setEditCategory] = useState(null);
   const [editSlide, setEditSlide] = useState(null);
+  const [editBlog, setEditBlog] = useState(null);
+  const [confirmDeleteBlog, setConfirmDeleteBlog] = useState(null);
+  const [blogSearch, setBlogSearch] = useState('');
+  const [blogStatusFilter, setBlogStatusFilter] = useState('all');
+  const [blogPage, setBlogPage] = useState(1);
   const [importJsonText, setimportJsonText] = useState('');
 
   const productModalRef = useRef(null);
   const categoryModalRef = useRef(null);
   const slideModalRef = useRef(null);
+  const deleteBlogModalRef = useRef(null);
 
   useModalFocusTrap(Boolean(editProduct), () => setEditProduct(null), productModalRef);
   useModalFocusTrap(Boolean(editCategory), () => setEditCategory(null), categoryModalRef);
   useModalFocusTrap(Boolean(editSlide), () => setEditSlide(null), slideModalRef);
+  useModalFocusTrap(Boolean(confirmDeleteBlog), () => setConfirmDeleteBlog(null), deleteBlogModalRef);
 
   if (!isAdminAuthenticated) {
     const handleLoginSubmit = e => {
@@ -185,6 +197,7 @@ export function Admin() {
         <div role="tablist" aria-label="Admin sections" style={{ display: 'flex', gap: '8px', overflowX: 'auto', marginBottom: '24px', paddingBlock: '6px' }}>
           {[
             { id: 'products', label: `Products (${siteData.products.length})` },
+            { id: 'blogs', label: `Blog Articles (${(siteData.blogs || []).length})` },
             { id: 'categories', label: `Categories (${siteData.categories.length})` },
             { id: 'services', label: `Services (${siteData.services.length})` },
             { id: 'slides', label: `Hero Slides (${siteData.slides.length})` },
@@ -282,6 +295,182 @@ export function Admin() {
             </div>
           </div>
         )}
+
+        {/* Tab Content: Blog Articles */}
+        {activeTab === 'blogs' && (() => {
+          const allBlogs = Array.isArray(siteData.blogs) ? siteData.blogs : [];
+          const filteredBlogs = allBlogs
+            .filter(b => {
+              const q = blogSearch.toLowerCase();
+              const matchesQuery =
+                b.title.toLowerCase().includes(q) ||
+                b.author.toLowerCase().includes(q) ||
+                b.briefDescription.toLowerCase().includes(q);
+              const matchesStatus = blogStatusFilter === 'all' || b.status === blogStatusFilter;
+              return matchesQuery && matchesStatus;
+            })
+            .slice()
+            .sort((a, b) => new Date(b.updatedAt || b.createdAt).getTime() - new Date(a.updatedAt || a.createdAt).getTime());
+
+          const perPage = 6;
+          const totalBlogPages = Math.max(1, Math.ceil(filteredBlogs.length / perPage));
+          const safeBlogPage = Math.min(blogPage, totalBlogPages);
+          const pagedBlogs = filteredBlogs.slice((safeBlogPage - 1) * perPage, safeBlogPage * perPage);
+
+          return (
+            <div className="card-padded">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '20px' }}>
+                <div>
+                  <h2 style={{ marginBottom: '4px' }}>Blog Articles Management</h2>
+                  <p style={{ fontSize: 'var(--font-xs)', color: 'var(--black-70)', marginBottom: 0 }}>
+                    Create, publish, unpublish, and edit articles shown on Reviews &amp; Blogs and the Homepage preview.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setEditBlog({
+                      id: `blog_${Date.now()}`,
+                      title: '',
+                      author: '',
+                      briefDescription: '',
+                      content: '',
+                      featuredImage: '',
+                      status: 'draft'
+                    })
+                  }
+                  className="btn btn-primary btn-sm"
+                >
+                  <Icon name="plus" size={16} />
+                  <span>Create New Blog</span>
+                </button>
+              </div>
+
+              <div className="grid-2-1" style={{ marginBottom: '18px' }}>
+                <FloatingInput
+                  label="Search Articles"
+                  placeholder="Search by title, author, or summary..."
+                  value={blogSearch}
+                  onChange={e => {
+                    setBlogSearch(e.target.value);
+                    setBlogPage(1);
+                  }}
+                />
+                <FloatingInput
+                  label="Filter Status"
+                  asSelect
+                  value={blogStatusFilter}
+                  onChange={e => {
+                    setBlogStatusFilter(e.target.value);
+                    setBlogPage(1);
+                  }}
+                >
+                  <option value="all">All Statuses</option>
+                  <option value="published">Published</option>
+                  <option value="draft">Draft</option>
+                </FloatingInput>
+              </div>
+
+              {pagedBlogs.length === 0 ? (
+                <div style={{ textAlign: 'center', padding: '32px 16px', background: 'var(--black-05)', borderRadius: 'var(--radius-sm)' }}>
+                  <p style={{ color: 'var(--black-70)', marginBottom: 0 }}>No articles match your current filter.</p>
+                </div>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  {pagedBlogs.map(blog => (
+                    <div
+                      key={blog.id}
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        flexWrap: 'wrap',
+                        gap: '12px',
+                        padding: '14px',
+                        background: 'var(--black-05)',
+                        borderRadius: 'var(--radius-sm)'
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: '1 1 240px', minWidth: 0 }}>
+                        <div style={{ width: '68px', height: '48px', flexShrink: 0, borderRadius: 'var(--radius-sm)', background: 'var(--white)', overflow: 'hidden' }}>
+                          {blog.featuredImage && (
+                            <img src={blog.featuredImage} alt={blog.title} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                          )}
+                        </div>
+                        <div style={{ minWidth: 0 }}>
+                          <h4 style={{ fontSize: 'var(--font-md)', color: 'var(--black)', marginBottom: '4px' }}>{blog.title}</h4>
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', fontSize: 'var(--font-xs)', color: 'var(--black-70)' }}>
+                            <span>{blog.author}</span>
+                            <span>•</span>
+                            <span>{formatArticleDate(blog.publishedAt || blog.createdAt)}</span>
+                            <span
+                              className="badge"
+                              style={{
+                                background: blog.status === 'published' ? 'var(--red)' : 'var(--black)',
+                                color: 'var(--white)',
+                                padding: '2px 8px',
+                                fontSize: '0.7rem'
+                              }}
+                            >
+                              {blog.status === 'published' ? 'Published' : 'Draft'}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                      <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap', flexShrink: 0 }}>
+                        <ToggleSwitch
+                          label={blog.status === 'published' ? 'Published' : 'Draft'}
+                          checked={blog.status === 'published'}
+                          onChange={checked => toggleBlogStatus(blog.id, checked ? 'published' : 'draft')}
+                        />
+                        <button type="button" onClick={() => setEditBlog(blog)} className="btn btn-secondary btn-sm">
+                          Edit
+                        </button>
+                        <button type="button" onClick={() => setConfirmDeleteBlog(blog)} className="btn btn-primary btn-sm">
+                          Delete
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {totalBlogPages > 1 && (
+                <nav className="pg" aria-label="Admin blog pagination">
+                  <button
+                    type="button"
+                    disabled={safeBlogPage <= 1}
+                    onClick={() => setBlogPage(p => Math.max(1, p - 1))}
+                    aria-label="Previous page"
+                  >
+                    <Icon name="chevronLeft" size={16} />
+                  </button>
+                  {Array.from({ length: totalBlogPages }).map((_, i) => {
+                    const pNum = i + 1;
+                    return (
+                      <button
+                        key={pNum}
+                        type="button"
+                        onClick={() => setBlogPage(pNum)}
+                        className={safeBlogPage === pNum ? 'is-active' : ''}
+                      >
+                        {pNum}
+                      </button>
+                    );
+                  })}
+                  <button
+                    type="button"
+                    disabled={safeBlogPage >= totalBlogPages}
+                    onClick={() => setBlogPage(p => Math.min(totalBlogPages, p + 1))}
+                    aria-label="Next page"
+                  >
+                    <Icon name="chevronRight" size={16} />
+                  </button>
+                </nav>
+              )}
+            </div>
+          );
+        })()}
 
         {/* Tab Content: Categories */}
         {activeTab === 'categories' && (
@@ -809,6 +998,51 @@ export function Admin() {
                   Cancel
                 </button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Blog Create / Edit Modal */}
+      {editBlog && (
+        <BlogEditorModal
+          article={editBlog}
+          existingBlogs={siteData.blogs || []}
+          onSave={saveBlogArticle}
+          onClose={() => setEditBlog(null)}
+        />
+      )}
+
+      {/* Delete Blog Confirmation Modal */}
+      {confirmDeleteBlog && (
+        <div className="modal-backdrop" onClick={() => setConfirmDeleteBlog(null)}>
+          <div
+            ref={deleteBlogModalRef}
+            className="modal-panel"
+            style={{ maxWidth: '420px', padding: 'clamp(18px, 4vw, 28px)' }}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Confirm delete article"
+            onClick={e => e.stopPropagation()}
+          >
+            <h3 style={{ marginBottom: '10px' }}>Delete Article?</h3>
+            <p style={{ color: 'var(--black-70)', marginBottom: '20px' }}>
+              Are you sure you want to permanently delete <strong>{confirmDeleteBlog.title}</strong>?
+            </p>
+            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                onClick={() => {
+                  deleteBlogArticle(confirmDeleteBlog.id);
+                  setConfirmDeleteBlog(null);
+                }}
+                className="btn btn-primary"
+                style={{ flex: 1 }}
+              >
+                Confirm Delete
+              </button>
+              <button type="button" onClick={() => setConfirmDeleteBlog(null)} className="btn btn-outline modal-close-btn">
+                Cancel
+              </button>
             </div>
           </div>
         </div>

@@ -1,11 +1,14 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useSite } from '../context/SiteContext';
 import { GALLERY_CATEGORIES } from '../data/seedData';
 import { Icon } from '../components/Icon';
+import { BlogCard } from '../components/BlogCard';
 import { useModalFocusTrap } from '../utils/springSystem';
 
 export function Reviews() {
-  const { siteData } = useSite();
+  const { siteData, publishedBlogs } = useSite();
+  const location = useLocation();
   const reviews = siteData.reviews.filter(r => r.published);
   const gallery = siteData.gallery.filter(g => g.published);
 
@@ -14,6 +17,15 @@ export function Reviews() {
   const lightboxRef = useRef(null);
 
   useModalFocusTrap(Boolean(lightboxImg), () => setLightboxImg(null), lightboxRef);
+
+  useEffect(() => {
+    if (location.hash === '#blog-section') {
+      const el = document.getElementById('blog-section');
+      if (el) {
+        setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
+      }
+    }
+  }, [location.hash]);
 
   const filteredGallery =
     activeCategory === 'All'
@@ -128,6 +140,31 @@ export function Reviews() {
             </button>
           ))}
         </div>
+
+        {/* Blog / Latest Articles Section directly below Workshop Photo Gallery */}
+        <section id="blog-section" style={{ marginTop: 'clamp(48px, 7vw, 88px)', scrollMarginTop: '110px' }}>
+          <div className="scroll-reveal" style={{ textAlign: 'center', marginBottom: 'clamp(22px, 4vw, 36px)' }}>
+            <span className="eyebrow">Insights &amp; Automotive Tips</span>
+            <h2 style={{ marginBottom: '8px' }}>Latest Articles</h2>
+            <div className="section-accent-line is-centered" style={{ marginBottom: '12px' }} />
+            <p style={{ color: 'var(--black-70)', maxWidth: '620px', marginInline: 'auto', marginBottom: 0 }}>
+              Practical Subaru maintenance guides, diagnostic advice, and workshop insights from our mechanics in Lang'ata.
+            </p>
+          </div>
+
+          {publishedBlogs.length === 0 ? (
+            <div style={{ textAlign: 'center', padding: 'clamp(28px, 5vw, 48px) 20px', background: 'var(--black-05)', borderRadius: 'var(--radius-md)' }}>
+              <h3 style={{ marginBottom: '8px' }}>No articles published yet</h3>
+              <p style={{ color: 'var(--black-70)', marginBottom: 0 }}>Check back soon for new maintenance tips and garage updates.</p>
+            </div>
+          ) : (
+            <div className="grid-auto-md stagger-children">
+              {publishedBlogs.map(article => (
+                <BlogCard key={article.id} article={article} />
+              ))}
+            </div>
+          )}
+        </section>
       </div>
 
       {/* Lightbox Modal */}

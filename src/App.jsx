@@ -12,6 +12,7 @@ import { About } from './pages/About';
 import { Services } from './pages/Services';
 import { Parts } from './pages/Parts';
 import { Reviews } from './pages/Reviews';
+import { BlogArticle } from './pages/BlogArticle';
 import { Contact } from './pages/Contact';
 import { Admin } from './pages/Admin';
 
@@ -29,6 +30,7 @@ function AppLayout() {
           <Route path="/services" element={<Services />} />
           <Route path="/parts" element={<Parts />} />
           <Route path="/reviews" element={<Reviews />} />
+          <Route path="/blog/:slug" element={<BlogArticle />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/admin" element={<Admin />} />
         </Routes>

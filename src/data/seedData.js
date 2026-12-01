@@ -399,5 +399,119 @@ export const DEFAULT_SITE_DATA = {
       question: "How do I book a service appointment?",
       answer: "You can book in under 60 seconds using our online Contact & Booking page or chat instantly with our workshop desk via WhatsApp at +254 743 216 316."
     }
+  ],
+  blogs: [
+    {
+      id: "blog_1",
+      title: "Boxer Engine Timing Belt vs Timing Chain: What Kenyan Subaru Owners Should Know",
+      slug: "boxer-engine-timing-belt-vs-timing-chain",
+      author: "Ben Jakusa",
+      briefDescription: "Learn when to replace your Subaru timing belt or inspect chain guides to avoid costly engine damage.",
+      content: `<h2>Why Timing Maintenance Matters on Boxer Engines</h2>
+<p>Subaru's horizontally opposed Boxer engines rely on precise synchronization between the crankshaft and dual overhead camshafts. Most EJ-series engines found in Impreza GC8, GG2, GH2, and Forester SF/SG/SH models use a toothed rubber timing belt, while newer FB and FA platforms use a metal timing chain.</p>
+<h3>Recommended Replacement Intervals</h3>
+<ul>
+<li><strong>EJ Timing Belt Engines:</strong> Replace every 90,000 km or 5 years, together with all idler pulleys, the hydraulic tensioner, and the water pump.</li>
+<li><strong>FB &amp; FA Timing Chain Engines:</strong> Inspect oil cleanliness every 5,000 km because dirty oil accelerates tensioner wear.</li>
+</ul>
+<h3>Warning Signs to Watch For</h3>
+<p>Listen for a faint rattling sound during cold starts on Academy Road or uphill climbs toward Karen. Preventive replacement costs a fraction of bent-valve cylinder head repairs.</p>`,
+      featuredImage: "https://images.unsplash.com/photo-1511919884226-fd3cad34687c?auto=format&fit=crop&w=900&q=80",
+      status: "published",
+      createdAt: "2026-11-04T09:00:00.000Z",
+      updatedAt: "2026-11-04T09:00:00.000Z",
+      publishedAt: "2026-11-04T09:00:00.000Z"
+    },
+    {
+      id: "blog_2",
+      title: "Symmetrical AWD Care: Protecting Your CVT & Differentials on Nairobi Roads",
+      slug: "symmetrical-awd-care-cvt-differentials-nairobi",
+      author: "Eng. Kevin Kiprop",
+      briefDescription: "Protect your Subaru Symmetrical AWD transmission and differentials with proper fluid intervals and matched tire treads.",
+      content: `<h2>Keeping All Four Wheels Balanced</h2>
+<p>Subaru Symmetrical All-Wheel Drive delivers outstanding grip in heavy Nairobi rain and rough bypass tarmac, but the center differential and Lineartronic CVT depend on uniform tire circumferences and clean gear oil.</p>
+<h3>Three Habits That Extend Drivetrain Life</h3>
+<ul>
+<li><strong>Match All Four Tires:</strong> Never mix significantly worn tires with brand-new ones on an AWD Subaru.</li>
+<li><strong>Service CVT &amp; Differential Fluids:</strong> Replace front and rear differential oil every 40,000 km and inspect CVT fluid condition regularly.</li>
+<li><strong>Scan Early:</strong> A flashing AT Oil Temp warning light calls for immediate diagnostic scanning before driving long distances.</li>
+</ul>`,
+      featuredImage: "https://images.unsplash.com/photo-1486006920555-c77dce18193b?auto=format&fit=crop&w=900&q=80",
+      status: "published",
+      createdAt: "2026-11-12T10:30:00.000Z",
+      updatedAt: "2026-11-12T10:30:00.000Z",
+      publishedAt: "2026-11-12T10:30:00.000Z"
+    },
+    {
+      id: "blog_3",
+      title: "5 Signs Your Subaru Suspension Bushes Need Immediate Replacement",
+      slug: "5-signs-subaru-suspension-bushes-need-replacement",
+      author: "Ben Jakusa",
+      briefDescription: "Spot worn control arm bushes early to eliminate front-end clunks, steering vagueness, and uneven tire wear.",
+      content: `<h2>Handling Rough Kenyan Roads Safely</h2>
+<p>Speed bumps, potholes, and construction diversions put intense load on Subaru front lower control arm bushes. Once the rubber tears, alignment shifts under braking and cornering becomes unpredictable.</p>
+<h3>Key Symptoms</h3>
+<ol>
+<li>Sharp knocking or clunking noises over speed bumps.</li>
+<li>Steering wheel vibration when braking from highway speed.</li>
+<li>Car pulling slightly left or right after hitting a bump.</li>
+<li>Rapid feathering on the inner edges of front tires.</li>
+<li>Visible cracks or oil separation around the rear compliance bush.</li>
+</ol>
+<p>We press in heavy-duty OEM replacement bushes and verify full geometry alignment in-house at Lang'ata.</p>`,
+      featuredImage: "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=900&q=80",
+      status: "published",
+      createdAt: "2026-11-19T08:15:00.000Z",
+      updatedAt: "2026-11-19T08:15:00.000Z",
+      publishedAt: "2026-11-19T08:15:00.000Z"
+    },
+    {
+      id: "blog_4",
+      title: "Cooling System Checklist Before Long Upcountry Trips in Kenya",
+      slug: "cooling-system-checklist-upcountry-trips-kenya",
+      author: "Eng. Kevin Kiprop",
+      briefDescription: "Prevent highway overheating by checking radiator hoses, thermostat operation, and genuine coolant before highway travel.",
+      content: `<h2>Avoiding Overheating on Steep Climbs</h2>
+<p>Boxer engines run warm when climbing escarpments fully loaded. Small hairline cracks on plastic radiator end tanks or swollen top hoses often fail under sustained highway pressure.</p>
+<h3>Pre-Trip Workshop Checklist</h3>
+<ul>
+<li>Pressure-test the radiator, cap, and top/bottom silicone hoses.</li>
+<li>Verify both electric cooling fans kick in at operating temperature.</li>
+<li>Use Subaru-compatible super coolant rather than plain tap water, which corrodes aluminum heads.</li>
+</ul>`,
+      featuredImage: "https://images.unsplash.com/photo-1563720223185-11003d516935?auto=format&fit=crop&w=900&q=80",
+      status: "published",
+      createdAt: "2026-11-25T11:00:00.000Z",
+      updatedAt: "2026-11-25T11:00:00.000Z",
+      publishedAt: "2026-11-25T11:00:00.000Z"
+    },
+    {
+      id: "blog_5",
+      title: "How to Inspect an Ex-Japan EJ20 Engine Before Installation",
+      slug: "how-to-inspect-ex-japan-ej20-engine",
+      author: "Ben Jakusa",
+      briefDescription: "Check compression figures, cam seals, and oil passages before installing an imported ex-Japan Subaru engine.",
+      content: `<h2>What Our Mechanics Verify Before Fitting</h2>
+<p>Importing a low-mileage ex-Japan engine saves time and money when done carefully. Before mounting any engine into your bay, we run dry and wet compression checks across all four cylinders, inspect timing pulleys, and renew rear main seals while the engine is on the stand.</p>`,
+      featuredImage: "https://images.unsplash.com/photo-1511919884226-fd3cad34687c?auto=format&fit=crop&w=900&q=80",
+      status: "draft",
+      createdAt: "2026-11-28T13:00:00.000Z",
+      updatedAt: "2026-11-28T13:00:00.000Z",
+      publishedAt: null
+    },
+    {
+      id: "blog_6",
+      title: "Brake Rotor Skimming vs Replacement: Making the Safe Choice",
+      slug: "brake-rotor-skimming-vs-replacement-safe-choice",
+      author: "Eng. Kevin Kiprop",
+      briefDescription: "Understand minimum rotor thickness limits so you know when skimming restores braking or replacement is safer.",
+      content: `<h2>Measuring Rotor Thickness Accurately</h2>
+<p>Judder under braking does not always require throwing away OEM rotors. If the disc thickness remains comfortably above Subaru's stamped minimum specification, precision lathe skimming restores smooth pad bedding. Below minimum thickness, replacement is mandatory to prevent warping or heat cracking.</p>`,
+      featuredImage: "https://images.unsplash.com/photo-1486006920555-c77dce18193b?auto=format&fit=crop&w=900&q=80",
+      status: "draft",
+      createdAt: "2026-11-29T15:00:00.000Z",
+      updatedAt: "2026-11-29T15:00:00.000Z",
+      publishedAt: null
+    }
   ]
 };

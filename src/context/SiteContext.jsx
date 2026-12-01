@@ -1,6 +1,7 @@
-import React, { createContext, useContext, useReducer, useEffect } from 'react';
+import React, { createContext, useContext, useMemo, useReducer, useEffect } from 'react';
 import { DEFAULT_SITE_DATA, DEFAULT_ADMIN_PASSCODE_HASH } from '../data/seedData';
 import { sha256 } from '../utils/helpers';
+import { validateBlogPayload } from '../utils/blogHelpers';
 
 const SiteContext = createContext();
 
@@ -137,26 +138,69 @@ function siteReducer(state, action) {
         ...state,
         data: { ...state.data, team: state.data.team.filter(t => t.id !== action.payload) }
       };
+    case 'UPSERT_BLOG': {
+      const blogs = Array.isArray(state.data.blogs) ? state.data.blogs : [];
+      const exists = blogs.some(b => b.id === action.payload.id);
+      const nextBlogs = exists
+        ? blogs.map(b => (b.id === action.payload.id ? action.payload : b))
+        : [action.payload, ...blogs];
+      return { ...state, data: { ...state.data, blogs: nextBlogs } };
+    }
+    case 'DELETE_BLOG': {
+      const blogs = Array.isArray(state.data.blogs) ? state.data.blogs : [];
+      return {
+        ...state,
+        data: { ...state.data, blogs: blogs.filter(b => b.id !== action.payload) }
+      };
+    }
+    case 'SET_BLOG_STATUS': {
+      const blogs = Array.isArray(state.data.blogs) ? state.data.blogs : [];
+      const { id, status } = action.payload;
+      const now = new Date().toISOString();
+      const nextBlogs = blogs.map(b => {
+        if (b.id !== id) return b;
+        return {
+          ...b,
+          status,
+          updatedAt: now,
+          publishedAt: status === 'published' ? (b.publishedAt || now) : null
+        };
+      });
+      return { ...state, data: { ...state.data, blogs: nextBlogs } };
+    }
     case 'RESET_SEED':
-      return { ...state, data: DEFAULT_SITE_DATA };
+      return { ...state, data: { ...DEFAULT_SITE_DATA, blogsSeeded: true } };
     default:
       return state;
   }
 }
 
+function hydrateSiteData(parsed) {
+  if (Array.isArray(parsed.faq)) {
+    parsed.faq = parsed.faq.filter(
+      item => !/admin\s*(passcode|password|panel)|@Kisumu2010/i.test(`${item.question || ''} ${item.answer || ''}`)
+    );
+  }
+  if (!Array.isArray(parsed.blogs) || parsed.blogs.length === 0) {
+    parsed.blogs = DEFAULT_SITE_DATA.blogs;
+    parsed.blogsSeeded = true;
+  } else if (!parsed.blogsSeeded) {
+    const existingIds = new Set(parsed.blogs.map(b => b.id));
+    const missing = DEFAULT_SITE_DATA.blogs.filter(b => !existingIds.has(b.id));
+    parsed.blogs = [...parsed.blogs, ...missing];
+    parsed.blogsSeeded = true;
+  }
+  return parsed;
+}
+
 export function SiteProvider({ children }) {
-  const [state, dispatch] = useReducer(siteReducer, { data: DEFAULT_SITE_DATA }, (initial) => {
+  const [state, dispatch] = useReducer(siteReducer, { data: { ...DEFAULT_SITE_DATA, blogsSeeded: true } }, (initial) => {
     try {
       const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
         if (parsed && parsed.version) {
-          if (Array.isArray(parsed.faq)) {
-            parsed.faq = parsed.faq.filter(
-              item => !/admin\s*(passcode|password|panel)|@Kisumu2010/i.test(`${item.question || ''} ${item.answer || ''}`)
-            );
-          }
-          return { data: parsed };
+          return { data: hydrateSiteData(parsed) };
         }
       }
     } catch (e) {
@@ -250,8 +294,54 @@ export function SiteProvider({ children }) {
     }
   };
 
+  const publishedBlogs = useMemo(() => {
+    const allBlogs = Array.isArray(state.data.blogs) ? state.data.blogs : [];
+    return allBlogs
+      .filter(b => b.status === 'published')
+      .slice()
+      .sort((a, b) => new Date(b.publishedAt || b.createdAt).getTime() - new Date(a.publishedAt || a.createdAt).getTime());
+  }, [state.data.blogs]);
+
+  const saveBlogArticle = (payload) => {
+    if (!isAdminAuthenticated) {
+      showToast('Admin authentication required');
+      return { ok: false, errors: { auth: 'Admin authentication required.' } };
+    }
+    const existingBlogs = Array.isArray(state.data.blogs) ? state.data.blogs : [];
+    const result = validateBlogPayload(payload, existingBlogs);
+    if (!result.valid) {
+      const firstMsg = Object.values(result.errors)[0] || 'Please fix the article errors';
+      showToast(firstMsg);
+      return { ok: false, errors: result.errors };
+    }
+    dispatch({ type: 'UPSERT_BLOG', payload: result.article });
+    showToast(result.article.status === 'published' ? 'Article published successfully' : 'Draft saved successfully');
+    return { ok: true, article: result.article };
+  };
+
+  const deleteBlogArticle = (id) => {
+    if (!isAdminAuthenticated) {
+      showToast('Admin authentication required');
+      return false;
+    }
+    dispatch({ type: 'DELETE_BLOG', payload: id });
+    showToast('Article deleted');
+    return true;
+  };
+
+  const toggleBlogStatus = (id, nextStatus) => {
+    if (!isAdminAuthenticated) {
+      showToast('Admin authentication required');
+      return false;
+    }
+    dispatch({ type: 'SET_BLOG_STATUS', payload: { id, status: nextStatus } });
+    showToast(nextStatus === 'published' ? 'Article published' : 'Article returned to draft');
+    return true;
+  };
+
   const value = {
     siteData: state.data,
+    publishedBlogs,
     isAdminAuthenticated,
     toastMessage,
     bookings,
@@ -261,6 +351,9 @@ export function SiteProvider({ children }) {
     addBooking,
     exportDataJson,
     importDataJson,
+    saveBlogArticle,
+    deleteBlogArticle,
+    toggleBlogStatus,
     dispatch
   };
 

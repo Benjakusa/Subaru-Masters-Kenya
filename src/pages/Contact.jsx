@@ -1,12 +1,19 @@
 import React, { useState } from 'react';
 import { useSite } from '../context/SiteContext';
-import { normalizeKenyanPhone, buildBookingWhatsAppMessage, buildWhatsAppUrl } from '../utils/helpers';
+import {
+  BOOKING_EMAIL,
+  normalizeKenyanPhone,
+  buildBookingEmailContent,
+  buildMailtoUrl,
+  buildWhatsAppUrl
+} from '../utils/helpers';
 import { WhatsAppVectorIcon } from '../components/Navbar';
 import { SUBARU_MODELS } from '../data/seedData';
 import { FloatingInput } from '../components/FloatingInput';
+import { Icon } from '../components/Icon';
 
 export function Contact() {
-  const { siteData, showToast } = useSite();
+  const { siteData, showToast, addBooking } = useSite();
   const site = siteData.site;
 
   const [fullName, setFullName] = useState('');
@@ -21,7 +28,7 @@ export function Contact() {
   const [notes, setNotes] = useState('');
 
   const [errors, setErrors] = useState({});
-  const [lastBookingMsg, setLastBookingMsg] = useState(null);
+  const [lastBookingEmail, setLastBookingEmail] = useState(null);
 
   const services = [
     'Routine Maintenance & Diagnostics',
@@ -50,22 +57,33 @@ export function Contact() {
 
     const normPhone = normalizeKenyanPhone(phone);
     const finalModel = model === 'Other' ? (customModel || 'Custom Subaru') : model;
-    const msg = buildBookingWhatsAppMessage(
+    const { subject, body } = buildBookingEmailContent(
       fullName,
       normPhone,
       finalModel,
       year,
-      plate || 'Not provided',
+      plate || '',
       service,
       date,
       slot,
-      notes || 'None'
+      notes || ''
     );
 
-    setLastBookingMsg(msg);
-    showToast('Booking message generated successfully!');
-    const waUrl = buildWhatsAppUrl(site.whatsapp, msg);
-    window.open(waUrl, '_blank');
+    const mailtoUrl = buildMailtoUrl(BOOKING_EMAIL, subject, body);
+    addBooking({
+      fullName,
+      phone: `+${normPhone}`,
+      carModel: finalModel,
+      carYear: year,
+      plate: plate || 'Not provided',
+      service,
+      preferredDate: date,
+      timeSlot: slot,
+      notes: notes || 'None'
+    });
+    setLastBookingEmail({ subject, body, mailtoUrl });
+    showToast(`Opening email to ${BOOKING_EMAIL}`);
+    window.location.href = mailtoUrl;
   };
 
   return (
@@ -214,24 +232,23 @@ export function Contact() {
             />
 
             <button type="submit" className="btn btn-primary btn-block" style={{ marginTop: '4px' }}>
-              Confirm &amp; Open WhatsApp Chat
+              <Icon name="mail" size={18} />
+              <span>Confirm &amp; Send via Email</span>
             </button>
           </form>
 
-          {lastBookingMsg && (
+          {lastBookingEmail && (
             <div style={{ marginTop: '24px', background: 'var(--black)', color: 'var(--white)', padding: '20px', borderRadius: 'var(--radius-sm)' }}>
-              <h4 style={{ color: 'var(--red)', marginBottom: '10px' }}>Booking Ready</h4>
+              <h4 style={{ color: 'var(--red)', marginBottom: '10px' }}>Booking Email Ready ({BOOKING_EMAIL})</h4>
               <p style={{ fontSize: 'var(--font-xs)', whiteSpace: 'pre-line', marginBottom: '14px', color: 'var(--white-90)' }}>
-                {lastBookingMsg}
+                {lastBookingEmail.body}
               </p>
               <a
-                href={buildWhatsAppUrl(site.whatsapp, lastBookingMsg)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn btn-whatsapp btn-sm"
+                href={lastBookingEmail.mailtoUrl}
+                className="btn btn-primary btn-sm"
               >
-                <WhatsAppVectorIcon tint="var(--white)" size={16} />
-                <span>Send to WhatsApp Desk</span>
+                <Icon name="mail" size={16} />
+                <span>Send to {BOOKING_EMAIL}</span>
               </a>
             </div>
           )}

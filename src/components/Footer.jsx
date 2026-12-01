@@ -97,6 +97,7 @@ export function Footer() {
         }}
       >
         <span>© 2026 {site.name}. All rights reserved.</span>
+        <span>Powered by Lakenode Technologies</span>
       </div>
     </footer>
   );

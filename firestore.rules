@@ -141,6 +141,18 @@ service cloud.firestore {
         (!('notes' in data) || (data.notes is string && data.notes.size() <= 500));
     }
 
+    function isValidBlog(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+        data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 180 &&
+        data.slug.matches('^[a-z0-9\\-]+$') &&
+        data.author is string && data.author.size() >= 1 && data.author.size() <= 100 &&
+        data.briefDescription is string && data.briefDescription.size() >= 1 && data.briefDescription.size() <= 240 &&
+        data.content is string && data.content.size() >= 1 && data.content.size() <= 50000 &&
+        data.featuredImage is string && data.featuredImage.size() >= 1 && data.featuredImage.size() <= 250000 &&
+        data.status in ['draft', 'published'] &&
+        data.createdBy is string && data.createdBy.size() <= 128;
+    }
+
     // 1. Admins directory
     match /admins/{adminUid} {
       allow get: if isSignedIn() && isValidId(adminUid) && (request.auth.uid == adminUid || isOwnerEmail());
@@ -313,6 +325,24 @@ service cloud.firestore {
         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
         incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'phone', 'carModel', 'carYear', 'plate', 'service', 'preferredDate', 'timeSlot', 'notes', 'updatedAt']);
       allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(bookingId);
+    }
+
+    // 11. Blog Articles (Published publicly readable; drafts & writes restricted to Admin)
+    match /blogs/{articleId} {
+      allow get: if isValidId(articleId) && (existing().status == 'published' || isAdmin());
+      allow list: if existing().status == 'published' || isOwnerEmail();
+      allow create: if isAdmin() && isValidId(articleId) && isValidBlog(incoming()) &&
+        incoming().keys().hasAll(['title', 'slug', 'author', 'briefDescription', 'content', 'featuredImage', 'status', 'createdBy', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['title', 'slug', 'author', 'briefDescription', 'content', 'featuredImage', 'status', 'publishedAt', 'createdBy', 'createdAt', 'updatedAt']) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+      allow update: if isAdmin() && isValidId(articleId) && isValidBlog(incoming()) &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'slug', 'author', 'briefDescription', 'content', 'featuredImage', 'status', 'publishedAt', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(articleId);
     }
   }
 }

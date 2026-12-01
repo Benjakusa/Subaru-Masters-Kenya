@@ -8,8 +8,6 @@ export function MobileBottomNav() {
     { path: '/', label: 'Home', icon: 'home' },
     { path: '/services', label: 'Services', icon: 'wrench' },
     { path: '/parts', label: 'Parts', icon: 'package' },
-    { path: '/about', label: 'About', icon: 'info' },
-    { path: '/reviews', label: 'Reviews', icon: 'star' },
     { path: '/contact', label: 'Book', icon: 'calendar' }
   ];
 

@@ -32,6 +32,18 @@ export function buildBookingWhatsAppMessage(name, phoneNormalized, model, year, 
   return `Hello Subaru Master Mechanics Kenya,\n\nI would like to book a service slot at Academy Road, Lang'ata:\n\n*Customer Details*\n- Name: ${name}\n- Phone: +${phoneNormalized}\n- Car: ${model} (${year})${plate ? ` [Plate: ${plate}]` : ''}\n\n*Service & Schedule*\n- Service: ${service}\n- Date: ${date}\n- Slot: ${slot}\n${notes ? `\n*Symptoms / Notes*\n${notes}\n\n` : '\n'}Please confirm my appointment slot. Thank you!`;
 }
 
+export const BOOKING_EMAIL = 'info@subarumasterskenya.co.ke';
+
+export function buildBookingEmailContent(name, phoneNormalized, model, year, plate, service, date, slot, notes) {
+  const subject = `Service Appointment Booking: ${model} (${year}) - ${name}`;
+  const body = `Hello Subaru Master Mechanics Kenya,\n\nI would like to book a service appointment at Academy Road, Lang'ata:\n\nCustomer Details:\n- Name: ${name}\n- Phone: +${phoneNormalized}\n- Car: ${model} (${year})${plate ? `\n- Number Plate: ${plate}` : ''}\n\nService & Schedule:\n- Service Required: ${service}\n- Preferred Date: ${date}\n- Time Slot: ${slot}\n${notes && notes !== 'None' ? `\nSymptoms / Notes:\n${notes}\n` : ''}\nPlease confirm my appointment slot. Thank you!`;
+  return { subject, body };
+}
+
+export function buildMailtoUrl(email, subject, body) {
+  return `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+
 export function sha256(str) {
   let hash = 0;
   for (let i = 0; i < str.length; i++) {

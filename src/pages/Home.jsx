@@ -4,14 +4,16 @@ import { useSite } from '../context/SiteContext';
 import { formatKes, buildProductWhatsAppMessage, buildWhatsAppUrl } from '../utils/helpers';
 import { WhatsAppVectorIcon } from '../components/Navbar';
 import { Icon } from '../components/Icon';
+import { BlogCard } from '../components/BlogCard';
 
 export function Home() {
-  const { siteData } = useSite();
+  const { siteData, publishedBlogs } = useSite();
   const site = siteData.site;
   const [currentSlide, setCurrentSlide] = useState(0);
 
   const slides = siteData.slides.filter(s => s.published);
   const featuredProducts = siteData.products.filter(p => p.published && p.featured).slice(0, 4);
+  const latestBlogs = publishedBlogs.slice(0, 3);
 
   useEffect(() => {
     if (slides.length <= 1) return;
@@ -47,16 +49,6 @@ export function Home() {
 
           <div className="hero-content" key={activeSlide.id}>
             <div className="hero-text-box">
-              <div
-                className="badge"
-                style={{
-                  background: 'var(--red)',
-                  color: 'var(--white)',
-                  marginBottom: '14px'
-                }}
-              >
-                ACADEMY RD, LANG'ATA (MQ73+368) • NAIROBI
-              </div>
               <h1 className="hero-headline" style={{ marginBottom: '16px', color: 'var(--white)' }}>
                 {activeSlide.headline}
               </h1>
@@ -217,6 +209,48 @@ export function Home() {
           })}
         </div>
       </section>
+
+      {/* Blog Preview — immediately before Lang'ata & Karen Specialists */}
+      {latestBlogs.length > 0 && (
+        <section className="container section" style={{ paddingTop: 0 }}>
+          <div
+            className="scroll-reveal"
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'flex-end',
+              gap: '12px',
+              flexWrap: 'wrap',
+              marginBottom: 'clamp(22px, 4vw, 36px)'
+            }}
+          >
+            <div>
+              <span className="eyebrow">Insights &amp; Automotive Tips</span>
+              <h2 style={{ marginBottom: 0 }}>Latest Articles</h2>
+              <div className="section-accent-line" />
+            </div>
+            <Link
+              to="/reviews#blog-section"
+              className="nav-link"
+              style={{
+                color: 'var(--red)',
+                fontWeight: 700,
+                fontSize: 'var(--font-sm)',
+                gap: '6px'
+              }}
+            >
+              <span>View All Articles</span>
+              <Icon name="arrowRight" size={16} />
+            </Link>
+          </div>
+
+          <div className="grid-auto-md stagger-children">
+            {latestBlogs.map(article => (
+              <BlogCard key={article.id} article={article} />
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Why Choose Us & Stats */}
       <section className="section" style={{ background: 'var(--black-05)' }}>
