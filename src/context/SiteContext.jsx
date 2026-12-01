@@ -26,10 +26,57 @@ const SiteContext = createContext();
 const LOCAL_STORAGE_KEY = "smk_site_data_v2";
 const BOOKINGS_STORAGE_KEY = "smk_user_bookings_v2";
 
+const LEGACY_SERVICE_IMAGE_MAP = {
+  "https://images.unsplash.com/photo-1486006920555-c77dce18193b?auto=format&fit=crop&w=800&q=80":
+    DEFAULT_SITE_DATA.services[0].image,
+  "https://images.unsplash.com/photo-1511919884226-fd3cad34687c?auto=format&fit=crop&w=800&q=80":
+    DEFAULT_SITE_DATA.services[1].image,
+  "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80":
+    DEFAULT_SITE_DATA.services[2].image,
+  "https://images.unsplash.com/photo-1563720223185-11003d516935?auto=format&fit=crop&w=800&q=80":
+    DEFAULT_SITE_DATA.services[3].image
+};
+
+const LEGACY_GALLERY_IMAGE_MAP = {
+  "https://images.unsplash.com/photo-1486006920555-c77dce18193b?auto=format&fit=crop&w=800&q=80":
+    DEFAULT_SITE_DATA.gallery[0].image,
+  "https://images.unsplash.com/photo-1511919884226-fd3cad34687c?auto=format&fit=crop&w=800&q=80":
+    DEFAULT_SITE_DATA.gallery[1].image,
+  "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80":
+    DEFAULT_SITE_DATA.gallery[2].image,
+  "https://images.unsplash.com/photo-1563720223185-11003d516935?auto=format&fit=crop&w=800&q=80":
+    DEFAULT_SITE_DATA.gallery[3].image
+};
+
+function migrateLegacyImages(items, imageMap) {
+  if (!Array.isArray(items)) return items;
+  return items.map(item =>
+    imageMap[item?.image] ? { ...item, image: imageMap[item.image] } : item
+  );
+}
+
+function migrateLegacyGallery(gallery) {
+  if (!Array.isArray(gallery)) return gallery;
+  const hadLegacy = gallery.some(item => Boolean(LEGACY_GALLERY_IMAGE_MAP[item?.image]));
+  const migrated = migrateLegacyImages(gallery, LEGACY_GALLERY_IMAGE_MAP);
+  const fifth = DEFAULT_SITE_DATA.gallery[4];
+  if (hadLegacy && fifth && !migrated.some(item => item?.id === fifth.id || item?.image === fifth.image)) {
+    return [...migrated, fifth];
+  }
+  return migrated;
+}
+
 function siteReducer(state, action) {
   switch (action.type) {
     case 'SET_DATA':
-      return { ...state, data: action.payload };
+      return {
+        ...state,
+        data: {
+          ...action.payload,
+          services: migrateLegacyImages(action.payload.services, LEGACY_SERVICE_IMAGE_MAP),
+          gallery: migrateLegacyGallery(action.payload.gallery)
+        }
+      };
     case 'UPDATE_SITE_CONFIG':
       return {
         ...state,
@@ -194,6 +241,12 @@ function siteReducer(state, action) {
 }
 
 function hydrateSiteData(parsed) {
+  if (Array.isArray(parsed.services)) {
+    parsed.services = migrateLegacyImages(parsed.services, LEGACY_SERVICE_IMAGE_MAP);
+  }
+  if (Array.isArray(parsed.gallery)) {
+    parsed.gallery = migrateLegacyGallery(parsed.gallery);
+  }
   if (Array.isArray(parsed.faq)) {
     parsed.faq = parsed.faq.filter(
       item => !/admin\s*(passcode|password|panel)|@Kisumu2010/i.test(`${item.question || ''} ${item.answer || ''}`)

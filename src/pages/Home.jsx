@@ -284,7 +284,7 @@ export function Home() {
           <div className="card scroll-reveal" style={{ position: 'relative', height: 'clamp(240px, 42vw, 420px)' }}>
             <div className="card-media" style={{ width: '100%', height: '100%' }}>
               <img
-                src="https://images.unsplash.com/photo-1511919884226-fd3cad34687c?auto=format&fit=crop&w=1000&q=80"
+                src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRSlplmbpBmjfjJvQ6mixWiC-zoHdlmdYjFFHfoZSZDfA&s=10"
                 alt="Workshop bay"
                 style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
               />

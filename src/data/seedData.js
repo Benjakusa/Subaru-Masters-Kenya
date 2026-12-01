@@ -120,7 +120,7 @@ export const DEFAULT_SITE_DATA = {
       title: "Routine Maintenance & Diagnostics",
       summary: "Comprehensive periodic servicing, full service kits (Impreza GH2 kits), and computerized fault scanning.",
       included: ["Periodic full service & oil change", "Computerized OBD2 fault diagnostics", "Spark plug checks & replacement", "Radiator top hose & coolant flushing", "Air, cabin & fuel filter replacements"],
-      image: "https://images.unsplash.com/photo-1486006920555-c77dce18193b?auto=format&fit=crop&w=800&q=80",
+      image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRAeV1xFwIeBSoBdebUzO_JjoF7--zwgaPpnKX3aeAuZA&s=10",
       published: true,
       order: 1
     },
@@ -131,7 +131,7 @@ export const DEFAULT_SITE_DATA = {
       title: "Engine & Transmission Specialists",
       summary: "Complete mechanical engine repairs, overhauls, engine swaps, timing kits, and CVT/gearbox servicing.",
       included: ["EJ / FA / FB Boxer engine rebuilds", "Engine swaps & flat-bed recovery restoration", "Timing belt & chain kit replacements", "Transmission & CVT fluid replacement", "Exhaust gasket & manifold repairs"],
-      image: "https://images.unsplash.com/photo-1511919884226-fd3cad34687c?auto=format&fit=crop&w=800&q=80",
+      image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQONjEANBuDB5YsbPm-3InyubSb73PrBbN2qHQpZTwMLQ&s=10",
       published: true,
       order: 2
     },
@@ -142,7 +142,7 @@ export const DEFAULT_SITE_DATA = {
       title: "Suspension, Brakes & Steering",
       summary: "Subaru suspension bushes, shock absorbers, brake rotor skimming, and steering conversions.",
       included: ["Subaru heavy-duty suspension bush replacement", "Brake pad replacement & rotor skimming", "Electric-to-hydraulic steering conversions", "Control arm, ball joint & link replacements", "Wheel alignment geometry checks"],
-      image: "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80",
+      image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQs1euK8p1q7W-8V9s6fP5sk9z0d7bllxha1I7STEmQlg&s=10",
       published: true,
       order: 3
     },
@@ -153,7 +153,7 @@ export const DEFAULT_SITE_DATA = {
       title: "Electrical & Bodywork",
       summary: "Auto-electrical troubleshooting, wiring repairs, accident panel beating, and professional spray painting.",
       included: ["Advanced auto-electrical troubleshooting", "Sensor wiring & ECU harness repairs", "Accident panel beating & chassis alignment", "Full oven spray painting, buffing & polishing", "Rustproofing & bumper restoration"],
-      image: "https://images.unsplash.com/photo-1563720223185-11003d516935?auto=format&fit=crop&w=800&q=80",
+      image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQc2LFKSqtRog7_kUAKpvy2iKtary7pWJ5pcOLpVyaZLQ&s=10",
       published: true,
       order: 4
     }
@@ -339,30 +339,37 @@ export const DEFAULT_SITE_DATA = {
   gallery: [
     {
       id: "gal_1",
-      image: "https://images.unsplash.com/photo-1486006920555-c77dce18193b?auto=format&fit=crop&w=800&q=80",
+      image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQZ9KeurpGUOUvzldVL6SJ9oQBZBqbx1MDTP4rNu7tvOQ&s=10",
       caption: "Computerized Boxer engine diagnostics in our Lang'ata workshop bay",
       category: "Workshop",
       published: true
     },
     {
       id: "gal_2",
-      image: "https://images.unsplash.com/photo-1511919884226-fd3cad34687c?auto=format&fit=crop&w=800&q=80",
+      image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRDKibLneO1_KJhlgqxwzRaD9Ocd-KOpH7ktybc_Cb7xQ&s=10",
       caption: "Precision EJ20 engine overhaul and timing kit replacement",
       category: "Engine",
       published: true
     },
     {
       id: "gal_3",
-      image: "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80",
+      image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTFeYzQS_sdeaiLBnBYvDqKVr8fnf3hgz-nNSWyu03puA&s=10",
       caption: "Heavy-duty suspension bush press and geometry alignment",
       category: "Workshop",
       published: true
     },
     {
       id: "gal_4",
-      image: "https://images.unsplash.com/photo-1563720223185-11003d516935?auto=format&fit=crop&w=800&q=80",
+      image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcREa-CC7iVnMQxIgWcI2kXHyTVnMtWt8zTJFEazSu42mQ&s=10",
       caption: "Genuine spare parts and ex-Japan components counter",
       category: "Parts",
+      published: true
+    },
+    {
+      id: "gal_5",
+      image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQD8MypNp5m39ulWDzLAyl4wi5JCcAzfGR0ZdZcPIHyRQ&s=10",
+      caption: "Subaru bodywork restoration and oven spray painting bay",
+      category: "Bodywork",
       published: true
     }
   ],
