@@ -300,13 +300,11 @@ export function SiteProvider({ children }) {
       }
       let validSession = null;
       let adminVerified = false;
-      if (cloudSession) {
-        validSession = await refreshCloudSession(cloudSession).catch(() => null);
-        if (validSession) {
-          adminVerified = await checkIsCloudAdmin(validSession);
-        } else {
-          saveStoredCloudAuth(null);
-        }
+      validSession = await refreshCloudSession(cloudSession).catch(() => null);
+      if (validSession) {
+        adminVerified = await checkIsCloudAdmin(validSession);
+      } else {
+        saveStoredCloudAuth(null);
       }
       if (!active) return;
       if (validSession !== cloudSession) setCloudSession(validSession);

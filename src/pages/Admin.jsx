@@ -238,7 +238,7 @@ export function Admin() {
               </div>
               <div style={{ fontSize: 'var(--font-xs)', color: 'var(--black-70)' }}>
                 {!cloudConfigured
-                  ? 'Add VITE_FIREBASE_API_KEY, VITE_FIREBASE_PROJECT_ID, and VITE_GOOGLE_CLIENT_ID in .env or Vercel Environment Variables.'
+                  ? 'Add VITE_FIREBASE_API_KEY, VITE_FIREBASE_PROJECT_ID, and VITE_FIREBASE_APP_ID in .env or Vercel Environment Variables.'
                   : isCloudAdmin
                     ? `Status: ${cloudSyncStatus}${cloudSeeded ? ' • Live for all visitors' : ' • Cloud database not seeded yet'}`
                     : 'Visitors read published content from Firestore automatically. Sign in with your workshop admin Google account to write.'}

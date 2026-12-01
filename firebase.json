@@ -1,7 +1,7 @@
 {
   "firestore": [
     {
-      "database": "ai-studio-android-smksubar-3524ec75-f4ac-4583-a385-a15664647e82",
+      "database": "(default)",
       "rules": "firestore.rules"
     }
   ],

@@ -80,8 +80,6 @@ export function FloatingInput({
           className="floating-input-control"
         />
       )}
-
-      <span className="floating-input-line" aria-hidden="true" />
     </div>
   );
 }
