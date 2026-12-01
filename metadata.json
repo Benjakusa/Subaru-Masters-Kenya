@@ -1,0 +1,6 @@
+{
+  "name": "SMK Subaru",
+  "description": "Subaru Mechanics Kenya — specialist Subaru servicing, diagnostics, spare parts catalog with WhatsApp ordering, reviews, booking, and local admin studio.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
