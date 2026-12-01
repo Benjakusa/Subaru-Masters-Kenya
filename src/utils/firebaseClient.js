@@ -144,16 +144,45 @@ export async function refreshCloudSession() {
   return session;
 }
 
+function formatAuthError(err) {
+  const code = err?.code || '';
+  if (code === 'auth/unauthorized-domain') {
+    return new Error('Sign-in is not authorized for this domain.');
+  }
+  if (code === 'auth/configuration-not-found') {
+    return new Error('Cloud sign-in is not enabled yet.');
+  }
+  if (
+    code === 'auth/invalid-credential' ||
+    code === 'auth/wrong-password' ||
+    code === 'auth/user-not-found' ||
+    code === 'auth/invalid-email'
+  ) {
+    return new Error('Invalid sign-in credentials.');
+  }
+  if (code === 'auth/popup-closed-by-user') {
+    return new Error('Sign-in was cancelled.');
+  }
+  if (code === 'auth/network-request-failed') {
+    return new Error('Network error. Please check your connection.');
+  }
+  return new Error('Unable to sign in. Please try again.');
+}
+
 export async function signInWithFirebaseEmail(email, password) {
-  if (!isFirebaseConfigured()) throw new Error('Firebase is not configured');
-  const credential = await signInWithEmailAndPassword(auth, email, password);
-  const session = await userToSession(credential.user);
-  saveStoredCloudAuth(session);
-  return session;
+  if (!isFirebaseConfigured()) throw new Error('Cloud sync is not configured.');
+  try {
+    const credential = await signInWithEmailAndPassword(auth, email, password);
+    const session = await userToSession(credential.user);
+    saveStoredCloudAuth(session);
+    return session;
+  } catch (err) {
+    throw formatAuthError(err);
+  }
 }
 
 export async function signInWithGooglePopup() {
-  if (!isFirebaseConfigured()) throw new Error('Firebase is not configured');
+  if (!isFirebaseConfigured()) throw new Error('Cloud sync is not configured.');
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
   try {
@@ -167,13 +196,7 @@ export async function signInWithGooglePopup() {
       await signInWithRedirect(auth, provider);
       return { redirecting: true };
     }
-    if (code === 'auth/unauthorized-domain') {
-      const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
-      throw new Error(
-        `Domain "${host}" is not authorized in Firebase Authentication. Add it in Firebase Console → Authentication → Settings → Authorized domains, or use Email Sign-In.`
-      );
-    }
-    throw err;
+    throw formatAuthError(err);
   }
 }
 

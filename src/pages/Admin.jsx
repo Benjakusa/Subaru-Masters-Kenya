@@ -217,37 +217,41 @@ export function Admin() {
       </div>
 
       <div className="container" style={{ marginTop: 'clamp(20px, 4vw, 36px)' }}>
-        {/* Firebase Cloud Sync Bar */}
+        {/* Cloud Sync Bar */}
         <div
           className="card-padded"
           style={{
             marginBottom: '20px',
-            padding: '14px 18px',
+            padding: '16px 20px',
             display: 'flex',
             flexDirection: 'column',
             gap: '12px',
-            borderLeft: `4px solid ${isCloudAdmin && !hasUnsyncedLocalChanges && cloudSeeded ? '#25D366' : 'var(--red)'}`
+            border: 'none',
+            outline: 'none',
+            boxShadow: 'var(--sh-md)'
           }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
             <div>
               <div style={{ fontSize: 'var(--font-sm)', fontWeight: 700, color: 'var(--black)' }}>
                 {!cloudConfigured
-                  ? 'Firebase Cloud Sync: Not Configured (Local Browser Storage Only)'
+                  ? 'Local Mode'
                   : isCloudAdmin
                     ? hasUnsyncedLocalChanges
-                      ? `Cloud Admin Connected (${cloudSession?.email || 'Admin'}) — Unsynced Browser Changes`
-                      : `Firebase Cloud Sync Active (${cloudSession?.email || 'Admin'})`
-                    : 'Local Browser Mode Only — Connect Cloud Admin to Publish Globally'}
+                      ? 'Cloud Connected — Pending Changes'
+                      : 'Cloud Sync Active'
+                    : 'Cloud Sync Disconnected'}
               </div>
               <div style={{ fontSize: 'var(--font-xs)', color: 'var(--black-70)' }}>
                 {!cloudConfigured
-                  ? 'Add VITE_FIREBASE_API_KEY, VITE_FIREBASE_PROJECT_ID, and VITE_FIREBASE_APP_ID in .env or Vercel Environment Variables.'
+                  ? 'Changes are saved locally.'
                   : isCloudAdmin
                     ? hasUnsyncedLocalChanges
-                      ? 'You have edits stored only in this browser. Click "Publish Local Changes" so all other browsers see them.'
-                      : `Status: ${cloudSyncStatus}${cloudSeeded ? ' • Live for all visitors' : ' • Cloud database not seeded yet — click Publish to Cloud'}`
-                    : 'Any edits made right now are saved ONLY in this browser. Sign in with your workshop admin Google account (twinsistersgraphics@gmail.com) or Email to publish changes to all visitors and devices.'}
+                      ? 'Publish updates so they appear across all devices.'
+                      : cloudSeeded
+                        ? 'Live across all devices.'
+                        : 'Ready to publish changes.'
+                    : 'Connect an admin account to publish changes live.'}
               </div>
             </div>
 
@@ -263,16 +267,16 @@ export function Admin() {
                       onClick={() => setShowEmailCloudForm(prev => !prev)}
                       className="btn btn-outline btn-sm"
                     >
-                      Email Sign-In
+                      Account Sign-In
                     </button>
                   </>
                 ) : (
                   <>
                     <button type="button" onClick={syncSeedCatalogToCloud} className="btn btn-primary btn-sm">
-                      {hasUnsyncedLocalChanges || !cloudSeeded ? 'Publish Local Changes to Cloud' : 'Sync All Data to Cloud'}
+                      {hasUnsyncedLocalChanges || !cloudSeeded ? 'Publish Changes' : 'Sync All Data'}
                     </button>
                     <button type="button" onClick={() => reloadFromCloud(null, null, { forceOverwrite: true })} className="btn btn-outline btn-sm">
-                      Refresh from Cloud
+                      Refresh
                     </button>
                     <button type="button" onClick={disconnectCloudAdmin} className="btn btn-secondary btn-sm">
                       Disconnect
@@ -293,16 +297,16 @@ export function Admin() {
                   setCloudPass('');
                 }
               }}
-              style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center', paddingTop: '8px', borderTop: '1px solid var(--black-05)' }}
+              style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center', paddingTop: '8px' }}
             >
               <div style={{ flex: '1 1 180px' }}>
-                <FloatingInput label="Firebase Admin Email" type="email" value={cloudEmail} onChange={e => setCloudEmail(e.target.value)} required />
+                <FloatingInput label="Admin Account" type="email" value={cloudEmail} onChange={e => setCloudEmail(e.target.value)} required />
               </div>
               <div style={{ flex: '1 1 160px' }}>
-                <FloatingInput label="Firebase Password" type="password" value={cloudPass} onChange={e => setCloudPass(e.target.value)} required />
+                <FloatingInput label="Password" type="password" value={cloudPass} onChange={e => setCloudPass(e.target.value)} required />
               </div>
               <button type="submit" className="btn btn-primary btn-sm">
-                Sign In to Cloud
+                Sign In
               </button>
             </form>
           )}
@@ -815,7 +819,7 @@ export function Admin() {
                 onClick={() => {
                   dispatch({ type: 'RESET_SEED' });
                   markUnsyncedLocalChanges(true);
-                  showToast('Reset locally — click Publish Local Changes to sync to all browsers');
+                  showToast('Reset locally. Click Publish Changes to update live site.');
                 }}
                 className="btn btn-secondary"
               >

@@ -376,7 +376,7 @@ export function SiteProvider({ children }) {
       saveStoredCloudAuth(null);
       setCloudSession(null);
       setIsCloudAdmin(false);
-      showToast('Signed-in account is not an authorized workshop admin');
+      showToast('This account is not authorized for admin sync.');
       return false;
     }
     setCloudSession(session);
@@ -390,13 +390,13 @@ export function SiteProvider({ children }) {
         setCloudSeeded(true);
         setCloudSyncStatus('synced');
         markUnsyncedLocalChanges(false);
-        showToast(`Cloud Sync connected as ${session.email} — changes published live!`);
+        showToast('Cloud connected and changes published live.');
       } catch (err) {
         console.error('Auto-seed on connect failed:', err);
         setCloudSeeded(false);
         setCloudSyncStatus('error');
         markUnsyncedLocalChanges(true);
-        showToast(err?.message || 'Connected, but initial cloud publish failed. Click Sync All Data.');
+        showToast('Connected, but sync failed. Please try publishing again.');
       }
       return true;
     }
@@ -404,10 +404,10 @@ export function SiteProvider({ children }) {
     setCloudSeeded(true);
     setCloudSyncStatus('synced');
     if (hasUnsyncedLocalChanges) {
-      showToast('Cloud Admin connected! Click "Publish Local Changes" to push your browser edits.');
+      showToast('Cloud connected. Click Publish Changes to update live site.');
     } else {
       dispatch({ type: 'SET_DATA', payload: res.data });
-      showToast(`Cloud Sync connected as ${session.email}`);
+      showToast('Cloud sync connected.');
     }
     return true;
   }, [state.data, hasUnsyncedLocalChanges, markUnsyncedLocalChanges, showToast]);
@@ -459,12 +459,12 @@ export function SiteProvider({ children }) {
     try {
       const result = await signInWithGooglePopup();
       if (result?.redirecting) {
-        showToast('Redirecting to Google Sign-In...');
+        showToast('Redirecting to sign-in...');
         return true;
       }
       return await finishCloudAdminConnect(result);
     } catch (e) {
-      showToast(e.message || 'Google Cloud sign-in failed');
+      showToast(e?.message || 'Unable to sign in. Please try again.');
       return false;
     }
   };
@@ -474,7 +474,7 @@ export function SiteProvider({ children }) {
       const session = await signInWithFirebaseEmail(email, password);
       return await finishCloudAdminConnect(session);
     } catch (e) {
-      showToast(e.message || 'Firebase sign-in failed');
+      showToast(e?.message || 'Unable to sign in. Please try again.');
       return false;
     }
   };
@@ -483,12 +483,12 @@ export function SiteProvider({ children }) {
     saveStoredCloudAuth(null);
     setCloudSession(null);
     setIsCloudAdmin(false);
-    showToast('Disconnected from Cloud Admin');
+    showToast('Cloud session disconnected.');
   };
 
   const syncSeedCatalogToCloud = async () => {
     if (!isCloudAdmin || !cloudSession) {
-      showToast('Connect Google Admin first to push data to Firestore');
+      showToast('Connect an admin account to publish changes.');
       return false;
     }
     try {
@@ -497,12 +497,12 @@ export function SiteProvider({ children }) {
       setCloudSeeded(true);
       setCloudSyncStatus('synced');
       markUnsyncedLocalChanges(false);
-      showToast('All catalog, slides & blog data published live to all browsers!');
+      showToast('All changes published live.');
       return true;
     } catch (e) {
       console.error('Cloud seed failed:', e);
       setCloudSyncStatus('error');
-      showToast(`Cloud sync failed: ${e?.message || 'Check Firestore rules & permissions.'}`);
+      showToast('Sync failed. Please check your connection and permissions.');
       return false;
     }
   };
@@ -554,15 +554,15 @@ export function SiteProvider({ children }) {
               setCloudSeeded(true);
               setCloudSyncStatus('synced');
               markUnsyncedLocalChanges(false);
-              showToast('Backup imported and published live to all visitors');
+              showToast('Backup imported and published live.');
             })
-            .catch(err => {
+            .catch(() => {
               markUnsyncedLocalChanges(true);
-              showToast(`Imported locally; cloud sync failed (${err?.message || 'error'})`);
+              showToast('Imported locally; cloud sync failed.');
             });
         } else {
           markUnsyncedLocalChanges(true);
-          showToast('Imported on this browser only — connect Cloud Admin to publish live');
+          showToast('Imported locally. Connect Cloud Sync to publish.');
         }
         return true;
       }
@@ -580,11 +580,11 @@ export function SiteProvider({ children }) {
         .catch(err => {
           console.error('Cloud mutation failed:', err);
           markUnsyncedLocalChanges(true);
-          showToast(`Saved locally; cloud sync failed (${err?.message || 'check permissions'})`);
+          showToast('Saved locally; cloud sync failed. Please try publishing again.');
         });
     } else {
       markUnsyncedLocalChanges(true);
-      showToast(localOnlyMsg || 'Saved in this browser only — connect Cloud Admin to publish live');
+      showToast(localOnlyMsg || 'Saved locally. Connect Cloud Sync to publish live.');
     }
   };
 
@@ -611,8 +611,8 @@ export function SiteProvider({ children }) {
     dispatch({ type: 'UPSERT_BLOG', payload: result.article });
     runCloudMutation(
       () => syncBlogToCloud(result.article, cloudSession),
-      result.article.status === 'published' ? 'Article published live to all visitors' : 'Draft saved to cloud',
-      'Saved in this browser only — connect Cloud Admin to publish to all visitors'
+      result.article.status === 'published' ? 'Article published live.' : 'Draft saved.',
+      'Saved locally. Connect Cloud Sync to publish.'
     );
     return { ok: true, article: result.article };
   };
@@ -625,8 +625,8 @@ export function SiteProvider({ children }) {
     dispatch({ type: 'DELETE_BLOG', payload: id });
     runCloudMutation(
       () => deleteCloudDoc('blogs', id, cloudSession),
-      'Article deleted from cloud',
-      'Deleted on this browser only — connect Cloud Admin to sync'
+      'Article deleted.',
+      'Deleted locally. Connect Cloud Sync to sync.'
     );
     return true;
   };
@@ -646,8 +646,8 @@ export function SiteProvider({ children }) {
       };
       runCloudMutation(
         () => syncBlogToCloud(updated, cloudSession),
-        nextStatus === 'published' ? 'Published live to all visitors' : 'Returned to draft in cloud',
-        'Updated on this browser only — connect Cloud Admin to publish live'
+        nextStatus === 'published' ? 'Published live.' : 'Returned to draft.',
+        'Updated locally. Connect Cloud Sync to publish.'
       );
     }
     return true;
@@ -657,8 +657,8 @@ export function SiteProvider({ children }) {
     dispatch({ type: 'UPSERT_PRODUCT', payload: product });
     runCloudMutation(
       () => syncProductToCloud(product, cloudSession),
-      'Product saved live to all visitors',
-      'Saved in this browser only — connect Cloud Admin to publish live'
+      'Product saved live.',
+      'Saved locally. Connect Cloud Sync to publish.'
     );
   };
 
@@ -666,8 +666,8 @@ export function SiteProvider({ children }) {
     dispatch({ type: 'DELETE_PRODUCT', payload: id });
     runCloudMutation(
       () => deleteCloudDoc('products', id, cloudSession),
-      'Product deleted from cloud',
-      'Deleted on this browser only — connect Cloud Admin to sync'
+      'Product deleted.',
+      'Deleted locally. Connect Cloud Sync to sync.'
     );
   };
 
@@ -675,8 +675,8 @@ export function SiteProvider({ children }) {
     dispatch({ type: 'UPSERT_CATEGORY', payload: category });
     runCloudMutation(
       () => syncCategoryToCloud(category, cloudSession),
-      'Category saved live to all visitors',
-      'Saved in this browser only — connect Cloud Admin to publish live'
+      'Category saved live.',
+      'Saved locally. Connect Cloud Sync to publish.'
     );
   };
 
@@ -684,8 +684,8 @@ export function SiteProvider({ children }) {
     dispatch({ type: 'DELETE_CATEGORY', payload: { categoryId, moveToCategoryId: null } });
     runCloudMutation(
       () => deleteCloudDoc('categories', categoryId, cloudSession),
-      'Category deleted from cloud',
-      'Deleted on this browser only — connect Cloud Admin to sync'
+      'Category deleted.',
+      'Deleted locally. Connect Cloud Sync to sync.'
     );
   };
 
@@ -693,8 +693,8 @@ export function SiteProvider({ children }) {
     dispatch({ type: 'UPSERT_SLIDE', payload: slide });
     runCloudMutation(
       () => syncSlideToCloud(slide, cloudSession),
-      'Hero slide saved live to all visitors',
-      'Saved in this browser only — connect Cloud Admin to publish live'
+      'Slide saved live.',
+      'Saved locally. Connect Cloud Sync to publish.'
     );
   };
 
@@ -702,8 +702,8 @@ export function SiteProvider({ children }) {
     dispatch({ type: 'DELETE_SLIDE', payload: id });
     runCloudMutation(
       () => deleteCloudDoc('slides', id, cloudSession),
-      'Hero slide deleted from cloud',
-      'Deleted on this browser only — connect Cloud Admin to sync'
+      'Slide deleted.',
+      'Deleted locally. Connect Cloud Sync to sync.'
     );
   };
 
@@ -711,8 +711,8 @@ export function SiteProvider({ children }) {
     dispatch({ type: 'DELETE_REVIEW', payload: id });
     runCloudMutation(
       () => deleteCloudDoc('reviews', id, cloudSession),
-      'Review removed from cloud',
-      'Removed on this browser only — connect Cloud Admin to sync'
+      'Review removed.',
+      'Removed locally. Connect Cloud Sync to sync.'
     );
   };
 
