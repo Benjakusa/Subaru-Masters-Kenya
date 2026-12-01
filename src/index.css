@@ -183,7 +183,13 @@ textarea:focus-visible,
 
 input:invalid,
 select:invalid,
-textarea:invalid {
+textarea:invalid,
+input:user-invalid,
+select:user-invalid,
+textarea:user-invalid,
+input:-moz-ui-invalid,
+select:-moz-ui-invalid,
+textarea:-moz-ui-invalid {
   outline: none;
   box-shadow: none;
 }
@@ -506,7 +512,10 @@ button:disabled,
   padding: 2px 0 0;
 }
 
-.floating-input-control:focus-visible {
+.floating-input-control:focus,
+.floating-input-control:focus-visible,
+.rte-editor:focus,
+.rte-editor:focus-visible {
   outline: none !important;
   box-shadow: none !important;
 }

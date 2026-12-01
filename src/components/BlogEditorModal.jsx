@@ -367,7 +367,8 @@ export function BlogEditorModal({ article, existingBlogs, onSave, onClose }) {
                     value={linkUrl}
                     onChange={e => setLinkUrl(e.target.value)}
                     placeholder="https://example.com"
-                    style={{ flex: '1 1 180px', padding: '7px 10px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--black-15)' }}
+                    spellCheck={false}
+                    style={{ flex: '1 1 180px', padding: '7px 10px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--black-15)', outline: 'none', boxShadow: 'none' }}
                   />
                   <button type="button" className="btn btn-primary btn-sm" onClick={handleInsertLink}>
                     Insert Link
@@ -382,7 +383,8 @@ export function BlogEditorModal({ article, existingBlogs, onSave, onClose }) {
                     value={inlineImgUrl}
                     onChange={e => setInlineImgUrl(e.target.value)}
                     placeholder="https://... image URL"
-                    style={{ flex: '1 1 160px', padding: '7px 10px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--black-15)' }}
+                    spellCheck={false}
+                    style={{ flex: '1 1 160px', padding: '7px 10px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--black-15)', outline: 'none', boxShadow: 'none' }}
                   />
                   <button type="button" className="btn btn-primary btn-sm" onClick={handleInsertInlineImageUrl}>
                     Add URL
@@ -398,6 +400,7 @@ export function BlogEditorModal({ article, existingBlogs, onSave, onClose }) {
                 ref={editorRef}
                 contentEditable
                 suppressContentEditableWarning
+                spellCheck={false}
                 className="rte-editor"
                 data-placeholder="Write the full Subaru maintenance or diagnostic article here..."
                 onInput={e => {

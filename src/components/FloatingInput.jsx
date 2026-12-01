@@ -51,6 +51,7 @@ export function FloatingInput({
           onFocus={() => setIsFocused(true)}
           onBlur={() => setIsFocused(false)}
           placeholder={isFloating ? placeholder : ''}
+          spellCheck={false}
           className="floating-input-control"
           style={{ resize: 'vertical' }}
         />
@@ -77,6 +78,7 @@ export function FloatingInput({
           onBlur={() => setIsFocused(false)}
           placeholder={isFloating ? placeholder : ''}
           autoComplete={autoComplete}
+          spellCheck={false}
           className="floating-input-control"
         />
       )}

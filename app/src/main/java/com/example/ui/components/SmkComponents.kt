@@ -326,7 +326,7 @@ fun SmkCheckboxRow(
 
 /**
  * Shadow-only TextField (no borders, no outlines).
- * Focus state and error state use glowing box-shadows.
+ * Focus state and error state use neutral box-shadows without red glow.
  */
 @Composable
 fun SmkTextField(
@@ -345,8 +345,8 @@ fun SmkTextField(
     var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(4.dp)
     val shadowColor = when {
-        error != null -> SmkRed85
-        focused -> SmkRed40
+        error != null -> SmkBlack35
+        focused -> SmkBlack35
         else -> SmkBlack24
     }
     val shadowElev = if (focused || error != null) 14.dp else 6.dp
@@ -407,7 +407,7 @@ fun SmkTextField(
                     fontSize = 15.sp,
                     color = SmkBlack
                 ),
-                cursorBrush = SolidColor(SmkRed),
+                cursorBrush = SolidColor(SmkBlack),
                 visualTransformation = if (isPassword) PasswordVisualTransformation() else VisualTransformation.None,
                 keyboardOptions = keyboardOptions,
                 modifier = Modifier
