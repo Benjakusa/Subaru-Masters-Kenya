@@ -9,8 +9,8 @@ const fs = require("node:fs");
 let testEnv;
 const PROJECT_ID = process.env.GCP_PROJECT || "demo-no-project";
 const OWNER_UID = "owner_uid_1";
-const OWNER_TOKEN = { email: "benjakusa@gmail.com", email_verified: true };
-const SPOOF_TOKEN = { email: "benjakusa@gmail.com", email_verified: false };
+const OWNER_TOKEN = { email: "twinsistersgraphics@gmail.com", email_verified: true };
+const SPOOF_TOKEN = { email: "twinsistersgraphics@gmail.com", email_verified: false };
 const CUSTOMER_UID = "cust_uid_1";
 const OTHER_UID = "other_uid_2";
 

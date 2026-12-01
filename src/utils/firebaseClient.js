@@ -229,7 +229,7 @@ export async function checkIsCloudAdmin(session) {
   const emailVerified = currentUser ? currentUser.emailVerified : session?.emailVerified !== false;
 
   if (!uid) return false;
-  if (email.toLowerCase() === 'benjakusa@gmail.com' && emailVerified) {
+  if (email.toLowerCase() === 'twinsistersgraphics@gmail.com' && emailVerified) {
     return true;
   }
   try {

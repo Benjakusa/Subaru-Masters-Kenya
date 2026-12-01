@@ -64,7 +64,7 @@ class SiteRepository(
     )
 
     companion object {
-        const val OWNER_EMAIL = "benjakusa@gmail.com"
+        const val OWNER_EMAIL = "twinsistersgraphics@gmail.com"
         private const val SETTINGS_DOC_ID = "main"
         private const val MAX_JPEG_BYTES = 95_000
     }

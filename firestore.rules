@@ -25,7 +25,7 @@ service cloud.firestore {
 
     function isOwnerEmail() {
       return isSignedIn() &&
-        request.auth.token.email == 'benjakusa@gmail.com' &&
+        request.auth.token.email == 'twinsistersgraphics@gmail.com' &&
         request.auth.token.email_verified == true;
     }
 

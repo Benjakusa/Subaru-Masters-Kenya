@@ -247,7 +247,7 @@ export function Admin() {
                     ? hasUnsyncedLocalChanges
                       ? 'You have edits stored only in this browser. Click "Publish Local Changes" so all other browsers see them.'
                       : `Status: ${cloudSyncStatus}${cloudSeeded ? ' • Live for all visitors' : ' • Cloud database not seeded yet — click Publish to Cloud'}`
-                    : 'Any edits made right now are saved ONLY in this browser. Sign in with your workshop admin Google account (benjakusa@gmail.com) or Email to publish changes to all visitors and devices.'}
+                    : 'Any edits made right now are saved ONLY in this browser. Sign in with your workshop admin Google account (twinsistersgraphics@gmail.com) or Email to publish changes to all visitors and devices.'}
               </div>
             </div>
 
