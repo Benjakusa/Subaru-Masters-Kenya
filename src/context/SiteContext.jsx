@@ -4,6 +4,7 @@ import { sha256 } from '../utils/helpers';
 import { validateBlogPayload } from '../utils/blogHelpers';
 import {
   checkIsCloudAdmin,
+  completeGoogleRedirectSignIn,
   isFirebaseConfigured,
   loadStoredCloudAuth,
   refreshCloudSession,
@@ -25,6 +26,7 @@ const SiteContext = createContext();
 
 const LOCAL_STORAGE_KEY = "smk_site_data_v2";
 const BOOKINGS_STORAGE_KEY = "smk_user_bookings_v2";
+const UNSYNCED_STORAGE_KEY = "smk_unsynced_local_v1";
 
 const LEGACY_SERVICE_IMAGE_MAP = {
   "https://images.unsplash.com/photo-1486006920555-c77dce18193b?auto=format&fit=crop&w=800&q=80":
@@ -288,6 +290,25 @@ export function SiteProvider({ children }) {
     isFirebaseConfigured() ? 'connecting' : 'local-only'
   );
   const [cloudSeeded, setCloudSeeded] = useState(false);
+  const [hasUnsyncedLocalChanges, setHasUnsyncedLocalChanges] = useState(() => {
+    try {
+      return localStorage.getItem(UNSYNCED_STORAGE_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const markUnsyncedLocalChanges = useCallback((flag) => {
+    setHasUnsyncedLocalChanges(Boolean(flag));
+    try {
+      if (flag) {
+        localStorage.setItem(UNSYNCED_STORAGE_KEY, '1');
+      } else {
+        localStorage.removeItem(UNSYNCED_STORAGE_KEY);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
   const [bookings, setBookings] = React.useState(() => {
     try {
       const saved = localStorage.getItem(BOOKINGS_STORAGE_KEY);
@@ -320,35 +341,88 @@ export function SiteProvider({ children }) {
     }, 3500);
   }, []);
 
-  const reloadFromCloud = useCallback(async (sessionOverride = null, adminFlagOverride = null) => {
+  const reloadFromCloud = useCallback(async (sessionOverride = null, adminFlagOverride = null, options = {}) => {
+    const { forceOverwrite = false } = options;
     if (!isFirebaseConfigured()) {
       setCloudSyncStatus('local-only');
-      return;
+      return null;
     }
     try {
       const activeSession = sessionOverride ?? cloudSession;
       const activeAdmin = adminFlagOverride ?? isCloudAdmin;
       const res = await fetchCloudSiteData(DEFAULT_SITE_DATA, activeSession, activeAdmin);
       if (res && res.seeded && res.data) {
-        dispatch({ type: 'SET_DATA', payload: res.data });
+        if (forceOverwrite || !hasUnsyncedLocalChanges) {
+          dispatch({ type: 'SET_DATA', payload: res.data });
+          if (forceOverwrite) markUnsyncedLocalChanges(false);
+        }
         setCloudSeeded(true);
         setCloudSyncStatus('synced');
       } else {
         setCloudSeeded(false);
         setCloudSyncStatus('unseeded');
       }
+      return res;
     } catch (e) {
       console.error('Firestore load error:', e);
       setCloudSyncStatus('error');
+      return null;
     }
-  }, [cloudSession, isCloudAdmin]);
+  }, [cloudSession, isCloudAdmin, hasUnsyncedLocalChanges, markUnsyncedLocalChanges]);
 
-  // Verify stored Firebase session and load shared Firestore catalog on mount
+  const finishCloudAdminConnect = useCallback(async (session) => {
+    const adminOk = await checkIsCloudAdmin(session);
+    if (!adminOk) {
+      saveStoredCloudAuth(null);
+      setCloudSession(null);
+      setIsCloudAdmin(false);
+      showToast('Signed-in account is not an authorized workshop admin');
+      return false;
+    }
+    setCloudSession(session);
+    setIsCloudAdmin(true);
+
+    const res = await fetchCloudSiteData(DEFAULT_SITE_DATA, session, true).catch(() => null);
+    if (!res || !res.seeded) {
+      try {
+        setCloudSyncStatus('syncing');
+        await seedAllDataToCloud(state.data, session);
+        setCloudSeeded(true);
+        setCloudSyncStatus('synced');
+        markUnsyncedLocalChanges(false);
+        showToast(`Cloud Sync connected as ${session.email} — changes published live!`);
+      } catch (err) {
+        console.error('Auto-seed on connect failed:', err);
+        setCloudSeeded(false);
+        setCloudSyncStatus('error');
+        markUnsyncedLocalChanges(true);
+        showToast(err?.message || 'Connected, but initial cloud publish failed. Click Sync All Data.');
+      }
+      return true;
+    }
+
+    setCloudSeeded(true);
+    setCloudSyncStatus('synced');
+    if (hasUnsyncedLocalChanges) {
+      showToast('Cloud Admin connected! Click "Publish Local Changes" to push your browser edits.');
+    } else {
+      dispatch({ type: 'SET_DATA', payload: res.data });
+      showToast(`Cloud Sync connected as ${session.email}`);
+    }
+    return true;
+  }, [state.data, hasUnsyncedLocalChanges, markUnsyncedLocalChanges, showToast]);
+
+  // Verify stored Firebase session (or Google redirect result) and load shared Firestore catalog on mount
   useEffect(() => {
     let active = true;
     async function initCloud() {
       if (!isFirebaseConfigured()) {
         setCloudSyncStatus('local-only');
+        return;
+      }
+      const redirectSession = await completeGoogleRedirectSignIn().catch(() => null);
+      if (redirectSession && active) {
+        await finishCloudAdminConnect(redirectSession);
         return;
       }
       let validSession = null;
@@ -374,29 +448,21 @@ export function SiteProvider({ children }) {
   useEffect(() => {
     if (!isFirebaseConfigured()) return;
     const interval = setInterval(() => {
-      if (document.visibilityState === 'visible') {
+      if (document.visibilityState === 'visible' && !hasUnsyncedLocalChanges && !(isAdminAuthenticated && !isCloudAdmin)) {
         reloadFromCloud();
       }
     }, 30_000);
     return () => clearInterval(interval);
-  }, [reloadFromCloud]);
+  }, [reloadFromCloud, hasUnsyncedLocalChanges, isAdminAuthenticated, isCloudAdmin]);
 
   const connectGoogleCloudAdmin = async () => {
     try {
-      const session = await signInWithGooglePopup();
-      const adminOk = await checkIsCloudAdmin(session);
-      if (!adminOk) {
-        saveStoredCloudAuth(null);
-        setCloudSession(null);
-        setIsCloudAdmin(false);
-        showToast('Signed-in Google account is not an authorized workshop admin');
-        return false;
+      const result = await signInWithGooglePopup();
+      if (result?.redirecting) {
+        showToast('Redirecting to Google Sign-In...');
+        return true;
       }
-      setCloudSession(session);
-      setIsCloudAdmin(true);
-      showToast(`Cloud Sync connected as ${session.email}`);
-      await reloadFromCloud(session, true);
-      return true;
+      return await finishCloudAdminConnect(result);
     } catch (e) {
       showToast(e.message || 'Google Cloud sign-in failed');
       return false;
@@ -406,19 +472,7 @@ export function SiteProvider({ children }) {
   const connectEmailCloudAdmin = async (email, password) => {
     try {
       const session = await signInWithFirebaseEmail(email, password);
-      const adminOk = await checkIsCloudAdmin(session);
-      if (!adminOk) {
-        saveStoredCloudAuth(null);
-        setCloudSession(null);
-        setIsCloudAdmin(false);
-        showToast('Account is not in the Firestore admins list');
-        return false;
-      }
-      setCloudSession(session);
-      setIsCloudAdmin(true);
-      showToast(`Cloud Sync connected as ${session.email}`);
-      await reloadFromCloud(session, true);
-      return true;
+      return await finishCloudAdminConnect(session);
     } catch (e) {
       showToast(e.message || 'Firebase sign-in failed');
       return false;
@@ -442,12 +496,13 @@ export function SiteProvider({ children }) {
       await seedAllDataToCloud(state.data, cloudSession);
       setCloudSeeded(true);
       setCloudSyncStatus('synced');
-      showToast('All catalog & blog data synced to Firestore!');
+      markUnsyncedLocalChanges(false);
+      showToast('All catalog, slides & blog data published live to all browsers!');
       return true;
     } catch (e) {
       console.error('Cloud seed failed:', e);
       setCloudSyncStatus('error');
-      showToast('Cloud sync failed. Check Firestore rules & permissions.');
+      showToast(`Cloud sync failed: ${e?.message || 'Check Firestore rules & permissions.'}`);
       return false;
     }
   };
@@ -493,13 +548,43 @@ export function SiteProvider({ children }) {
       const parsed = JSON.parse(jsonText);
       if (parsed && parsed.version && parsed.site) {
         dispatch({ type: 'SET_DATA', payload: parsed });
-        showToast("Site backup imported successfully");
+        if (isFirebaseConfigured() && isCloudAdmin && cloudSession) {
+          seedAllDataToCloud(parsed, cloudSession)
+            .then(() => {
+              setCloudSeeded(true);
+              setCloudSyncStatus('synced');
+              markUnsyncedLocalChanges(false);
+              showToast('Backup imported and published live to all visitors');
+            })
+            .catch(err => {
+              markUnsyncedLocalChanges(true);
+              showToast(`Imported locally; cloud sync failed (${err?.message || 'error'})`);
+            });
+        } else {
+          markUnsyncedLocalChanges(true);
+          showToast('Imported on this browser only — connect Cloud Admin to publish live');
+        }
         return true;
       }
       throw new Error("Invalid format");
     } catch (e) {
       showToast("Import failed: Invalid JSON format");
       return false;
+    }
+  };
+
+  const runCloudMutation = (cloudPromiseFactory, successMsg, localOnlyMsg) => {
+    if (isFirebaseConfigured() && isCloudAdmin && cloudSession) {
+      cloudPromiseFactory()
+        .then(() => showToast(successMsg))
+        .catch(err => {
+          console.error('Cloud mutation failed:', err);
+          markUnsyncedLocalChanges(true);
+          showToast(`Saved locally; cloud sync failed (${err?.message || 'check permissions'})`);
+        });
+    } else {
+      markUnsyncedLocalChanges(true);
+      showToast(localOnlyMsg || 'Saved in this browser only — connect Cloud Admin to publish live');
     }
   };
 
@@ -524,13 +609,11 @@ export function SiteProvider({ children }) {
       return { ok: false, errors: result.errors };
     }
     dispatch({ type: 'UPSERT_BLOG', payload: result.article });
-    if (isFirebaseConfigured() && isCloudAdmin && cloudSession) {
-      syncBlogToCloud(result.article, cloudSession)
-        .then(() => showToast(result.article.status === 'published' ? 'Article published live to all visitors' : 'Draft saved to cloud'))
-        .catch(() => showToast('Saved locally; cloud sync failed'));
-    } else {
-      showToast(result.article.status === 'published' ? 'Article published successfully' : 'Draft saved successfully');
-    }
+    runCloudMutation(
+      () => syncBlogToCloud(result.article, cloudSession),
+      result.article.status === 'published' ? 'Article published live to all visitors' : 'Draft saved to cloud',
+      'Saved in this browser only — connect Cloud Admin to publish to all visitors'
+    );
     return { ok: true, article: result.article };
   };
 
@@ -540,13 +623,11 @@ export function SiteProvider({ children }) {
       return false;
     }
     dispatch({ type: 'DELETE_BLOG', payload: id });
-    if (isFirebaseConfigured() && isCloudAdmin && cloudSession) {
-      deleteCloudDoc('blogs', id, cloudSession)
-        .then(() => showToast('Article deleted from cloud'))
-        .catch(() => showToast('Deleted locally; cloud delete failed'));
-    } else {
-      showToast('Article deleted');
-    }
+    runCloudMutation(
+      () => deleteCloudDoc('blogs', id, cloudSession),
+      'Article deleted from cloud',
+      'Deleted on this browser only — connect Cloud Admin to sync'
+    );
     return true;
   };
 
@@ -556,84 +637,83 @@ export function SiteProvider({ children }) {
       return false;
     }
     dispatch({ type: 'SET_BLOG_STATUS', payload: { id, status: nextStatus } });
-    if (isFirebaseConfigured() && isCloudAdmin && cloudSession) {
-      const existing = (state.data.blogs || []).find(b => b.id === id);
-      if (existing) {
-        const updated = {
-          ...existing,
-          status: nextStatus,
-          publishedAt: nextStatus === 'published' ? (existing.publishedAt || new Date().toISOString()) : null
-        };
-        syncBlogToCloud(updated, cloudSession)
-          .then(() => showToast(nextStatus === 'published' ? 'Published live to all visitors' : 'Returned to draft in cloud'))
-          .catch(() => showToast('Updated locally; cloud sync failed'));
-      }
-    } else {
-      showToast(nextStatus === 'published' ? 'Article published' : 'Article returned to draft');
+    const existing = (state.data.blogs || []).find(b => b.id === id);
+    if (existing) {
+      const updated = {
+        ...existing,
+        status: nextStatus,
+        publishedAt: nextStatus === 'published' ? (existing.publishedAt || new Date().toISOString()) : null
+      };
+      runCloudMutation(
+        () => syncBlogToCloud(updated, cloudSession),
+        nextStatus === 'published' ? 'Published live to all visitors' : 'Returned to draft in cloud',
+        'Updated on this browser only — connect Cloud Admin to publish live'
+      );
     }
     return true;
   };
 
   const saveProduct = (product) => {
     dispatch({ type: 'UPSERT_PRODUCT', payload: product });
-    if (isFirebaseConfigured() && isCloudAdmin && cloudSession) {
-      syncProductToCloud(product, cloudSession)
-        .then(() => showToast('Product saved to cloud'))
-        .catch(() => showToast('Saved locally; cloud sync failed'));
-    } else {
-      showToast('Product saved successfully');
-    }
+    runCloudMutation(
+      () => syncProductToCloud(product, cloudSession),
+      'Product saved live to all visitors',
+      'Saved in this browser only — connect Cloud Admin to publish live'
+    );
   };
 
   const deleteProduct = (id) => {
     dispatch({ type: 'DELETE_PRODUCT', payload: id });
-    if (isFirebaseConfigured() && isCloudAdmin && cloudSession) {
-      deleteCloudDoc('products', id, cloudSession).catch(() => {});
-    }
-    showToast('Product deleted');
+    runCloudMutation(
+      () => deleteCloudDoc('products', id, cloudSession),
+      'Product deleted from cloud',
+      'Deleted on this browser only — connect Cloud Admin to sync'
+    );
   };
 
   const saveCategory = (category) => {
     dispatch({ type: 'UPSERT_CATEGORY', payload: category });
-    if (isFirebaseConfigured() && isCloudAdmin && cloudSession) {
-      syncCategoryToCloud(category, cloudSession).catch(() => {});
-    }
-    showToast('Category saved successfully');
+    runCloudMutation(
+      () => syncCategoryToCloud(category, cloudSession),
+      'Category saved live to all visitors',
+      'Saved in this browser only — connect Cloud Admin to publish live'
+    );
   };
 
   const deleteCategory = (categoryId) => {
     dispatch({ type: 'DELETE_CATEGORY', payload: { categoryId, moveToCategoryId: null } });
-    if (isFirebaseConfigured() && isCloudAdmin && cloudSession) {
-      deleteCloudDoc('categories', categoryId, cloudSession).catch(() => {});
-    }
-    showToast('Category deleted');
+    runCloudMutation(
+      () => deleteCloudDoc('categories', categoryId, cloudSession),
+      'Category deleted from cloud',
+      'Deleted on this browser only — connect Cloud Admin to sync'
+    );
   };
 
   const saveSlide = (slide) => {
     dispatch({ type: 'UPSERT_SLIDE', payload: slide });
-    if (isFirebaseConfigured() && isCloudAdmin && cloudSession) {
-      syncSlideToCloud(slide, cloudSession)
-        .then(() => showToast('Hero slide saved to cloud'))
-        .catch(() => showToast('Saved locally; cloud sync failed'));
-    } else {
-      showToast('Hero slide saved successfully');
-    }
+    runCloudMutation(
+      () => syncSlideToCloud(slide, cloudSession),
+      'Hero slide saved live to all visitors',
+      'Saved in this browser only — connect Cloud Admin to publish live'
+    );
   };
 
   const deleteSlide = (id) => {
     dispatch({ type: 'DELETE_SLIDE', payload: id });
-    if (isFirebaseConfigured() && isCloudAdmin && cloudSession) {
-      deleteCloudDoc('slides', id, cloudSession).catch(() => {});
-    }
-    showToast('Hero slide deleted');
+    runCloudMutation(
+      () => deleteCloudDoc('slides', id, cloudSession),
+      'Hero slide deleted from cloud',
+      'Deleted on this browser only — connect Cloud Admin to sync'
+    );
   };
 
   const deleteReview = (id) => {
     dispatch({ type: 'DELETE_REVIEW', payload: id });
-    if (isFirebaseConfigured() && isCloudAdmin && cloudSession) {
-      deleteCloudDoc('reviews', id, cloudSession).catch(() => {});
-    }
-    showToast('Review removed');
+    runCloudMutation(
+      () => deleteCloudDoc('reviews', id, cloudSession),
+      'Review removed from cloud',
+      'Removed on this browser only — connect Cloud Admin to sync'
+    );
   };
 
   const value = {
@@ -647,6 +727,8 @@ export function SiteProvider({ children }) {
     isCloudAdmin,
     cloudSyncStatus,
     cloudSeeded,
+    hasUnsyncedLocalChanges,
+    markUnsyncedLocalChanges,
     connectGoogleCloudAdmin,
     connectEmailCloudAdmin,
     disconnectCloudAdmin,

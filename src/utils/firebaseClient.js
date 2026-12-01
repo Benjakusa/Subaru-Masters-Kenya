@@ -2,9 +2,11 @@ import { getApp, getApps, initializeApp } from 'firebase/app';
 import { getAnalytics, isSupported as isAnalyticsSupported } from 'firebase/analytics';
 import {
   getAuth,
+  getRedirectResult,
   GoogleAuthProvider,
   signInWithEmailAndPassword,
   signInWithPopup,
+  signInWithRedirect,
   signOut
 } from 'firebase/auth';
 import {
@@ -154,10 +156,38 @@ export async function signInWithGooglePopup() {
   if (!isFirebaseConfigured()) throw new Error('Firebase is not configured');
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
-  const credential = await signInWithPopup(auth, provider);
-  const session = await userToSession(credential.user);
-  saveStoredCloudAuth(session);
-  return session;
+  try {
+    const credential = await signInWithPopup(auth, provider);
+    const session = await userToSession(credential.user);
+    saveStoredCloudAuth(session);
+    return session;
+  } catch (err) {
+    const code = err?.code || '';
+    if (code === 'auth/popup-blocked' || code === 'auth/cancelled-popup-request') {
+      await signInWithRedirect(auth, provider);
+      return { redirecting: true };
+    }
+    if (code === 'auth/unauthorized-domain') {
+      const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
+      throw new Error(
+        `Domain "${host}" is not authorized in Firebase Authentication. Add it in Firebase Console → Authentication → Settings → Authorized domains, or use Email Sign-In.`
+      );
+    }
+    throw err;
+  }
+}
+
+export async function completeGoogleRedirectSignIn() {
+  if (!isFirebaseConfigured()) return null;
+  try {
+    const result = await getRedirectResult(auth);
+    if (!result?.user) return null;
+    const session = await userToSession(result.user);
+    saveStoredCloudAuth(session);
+    return session;
+  } catch {
+    return null;
+  }
 }
 
 function serializeFirestoreValue(val) {

@@ -79,6 +79,8 @@ export function Admin() {
     isCloudAdmin,
     cloudSyncStatus,
     cloudSeeded,
+    hasUnsyncedLocalChanges,
+    markUnsyncedLocalChanges,
     connectGoogleCloudAdmin,
     connectEmailCloudAdmin,
     disconnectCloudAdmin,
@@ -224,7 +226,7 @@ export function Admin() {
             display: 'flex',
             flexDirection: 'column',
             gap: '12px',
-            borderLeft: `4px solid ${isCloudAdmin ? '#25D366' : 'var(--red)'}`
+            borderLeft: `4px solid ${isCloudAdmin && !hasUnsyncedLocalChanges && cloudSeeded ? '#25D366' : 'var(--red)'}`
           }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
@@ -233,15 +235,19 @@ export function Admin() {
                 {!cloudConfigured
                   ? 'Firebase Cloud Sync: Not Configured (Local Browser Storage Only)'
                   : isCloudAdmin
-                    ? `Firebase Cloud Sync Active (${cloudSession?.email || 'Admin'})`
-                    : 'Firebase Cloud Sync: Sign in to publish changes to all visitors'}
+                    ? hasUnsyncedLocalChanges
+                      ? `Cloud Admin Connected (${cloudSession?.email || 'Admin'}) — Unsynced Browser Changes`
+                      : `Firebase Cloud Sync Active (${cloudSession?.email || 'Admin'})`
+                    : 'Local Browser Mode Only — Connect Cloud Admin to Publish Globally'}
               </div>
               <div style={{ fontSize: 'var(--font-xs)', color: 'var(--black-70)' }}>
                 {!cloudConfigured
                   ? 'Add VITE_FIREBASE_API_KEY, VITE_FIREBASE_PROJECT_ID, and VITE_FIREBASE_APP_ID in .env or Vercel Environment Variables.'
                   : isCloudAdmin
-                    ? `Status: ${cloudSyncStatus}${cloudSeeded ? ' • Live for all visitors' : ' • Cloud database not seeded yet'}`
-                    : 'Visitors read published content from Firestore automatically. Sign in with your workshop admin Google account to write.'}
+                    ? hasUnsyncedLocalChanges
+                      ? 'You have edits stored only in this browser. Click "Publish Local Changes" so all other browsers see them.'
+                      : `Status: ${cloudSyncStatus}${cloudSeeded ? ' • Live for all visitors' : ' • Cloud database not seeded yet — click Publish to Cloud'}`
+                    : 'Any edits made right now are saved ONLY in this browser. Sign in with your workshop admin Google account (benjakusa@gmail.com) or Email to publish changes to all visitors and devices.'}
               </div>
             </div>
 
@@ -263,10 +269,10 @@ export function Admin() {
                 ) : (
                   <>
                     <button type="button" onClick={syncSeedCatalogToCloud} className="btn btn-primary btn-sm">
-                      Sync All Data to Cloud
+                      {hasUnsyncedLocalChanges || !cloudSeeded ? 'Publish Local Changes to Cloud' : 'Sync All Data to Cloud'}
                     </button>
-                    <button type="button" onClick={() => reloadFromCloud()} className="btn btn-outline btn-sm">
-                      Refresh
+                    <button type="button" onClick={() => reloadFromCloud(null, null, { forceOverwrite: true })} className="btn btn-outline btn-sm">
+                      Refresh from Cloud
                     </button>
                     <button type="button" onClick={disconnectCloudAdmin} className="btn btn-secondary btn-sm">
                       Disconnect
@@ -808,7 +814,8 @@ export function Admin() {
                 type="button"
                 onClick={() => {
                   dispatch({ type: 'RESET_SEED' });
-                  showToast('Reset to default Subaru Master Mechanics Kenya catalog');
+                  markUnsyncedLocalChanges(true);
+                  showToast('Reset locally — click Publish Local Changes to sync to all browsers');
                 }}
                 className="btn btn-secondary"
               >

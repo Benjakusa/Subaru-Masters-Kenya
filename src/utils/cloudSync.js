@@ -125,8 +125,13 @@ export async function fetchCloudSiteData(defaultData, cloudSession = null, isClo
   const hasRemoteContent =
     settingsDocs.length > 0 ||
     products.length > 0 ||
-    blogs.length > 0 ||
-    slides.length > 0;
+    categories.length > 0 ||
+    services.length > 0 ||
+    slides.length > 0 ||
+    reviews.length > 0 ||
+    gallery.length > 0 ||
+    team.length > 0 ||
+    blogs.length > 0;
 
   if (!hasRemoteContent) {
     return { seeded: false, data: null };
@@ -193,14 +198,23 @@ export async function deleteCloudDoc(collectionId, id, session) {
  */
 export async function seedAllDataToCloud(siteData, session) {
   const tasks = [];
+  const pushTask = (label, promise) => {
+    tasks.push(
+      promise.catch(err => {
+        throw new Error(`${label}: ${err?.message || 'sync failed'}`);
+      })
+    );
+  };
+
   for (const c of siteData.categories || []) {
-    tasks.push(syncCategoryToCloud(c, session));
+    pushTask(`category "${c.name || c.id}"`, syncCategoryToCloud(c, session));
   }
   for (const p of siteData.products || []) {
-    tasks.push(syncProductToCloud(p, session));
+    pushTask(`product "${p.name || p.id}"`, syncProductToCloud(p, session));
   }
   for (const s of siteData.services || []) {
-    tasks.push(
+    pushTask(
+      `service "${s.title || s.id}"`,
       commitFirestoreUpsert(
         'services',
         s.id,
@@ -220,10 +234,11 @@ export async function seedAllDataToCloud(siteData, session) {
     );
   }
   for (const sl of siteData.slides || []) {
-    tasks.push(syncSlideToCloud(sl, session));
+    pushTask(`slide "${sl.headline || sl.id}"`, syncSlideToCloud(sl, session));
   }
   for (const r of siteData.reviews || []) {
-    tasks.push(
+    pushTask(
+      `review "${r.name || r.id}"`,
       commitFirestoreUpsert(
         'reviews',
         r.id,
@@ -247,7 +262,8 @@ export async function seedAllDataToCloud(siteData, session) {
     );
   }
   for (const g of siteData.gallery || []) {
-    tasks.push(
+    pushTask(
+      `gallery "${g.id}"`,
       commitFirestoreUpsert(
         'gallery',
         g.id,
@@ -263,7 +279,8 @@ export async function seedAllDataToCloud(siteData, session) {
     );
   }
   for (const t of siteData.team || []) {
-    tasks.push(
+    pushTask(
+      `team "${t.name || t.id}"`,
       commitFirestoreUpsert(
         'team',
         t.id,
@@ -284,7 +301,7 @@ export async function seedAllDataToCloud(siteData, session) {
     );
   }
   for (const b of siteData.blogs || []) {
-    tasks.push(syncBlogToCloud(b, session));
+    pushTask(`blog "${b.title || b.id}"`, syncBlogToCloud(b, session));
   }
 
   const settingsPayload = {
@@ -293,7 +310,8 @@ export async function seedAllDataToCloud(siteData, session) {
     about: siteData.about,
     faq: siteData.faq
   };
-  tasks.push(
+  pushTask(
+    'site settings',
     commitFirestoreUpsert(
       'settings',
       'main',
@@ -306,6 +324,10 @@ export async function seedAllDataToCloud(siteData, session) {
     )
   );
 
-  await Promise.all(tasks);
+  const results = await Promise.allSettled(tasks);
+  const failures = results.filter(r => r.status === 'rejected').map(r => r.reason?.message || 'Sync error');
+  if (failures.length > 0) {
+    throw new Error(failures[0]);
+  }
   return true;
 }
